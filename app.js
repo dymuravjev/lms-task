@@ -40,7 +40,62 @@ const getV=()=>data.variants.find(v=>v.id===Number(variantId))||data.variants[0]
 const getS=()=>getV()?.sections.find(s=>s.id===sectionId)||getV()?.sections[0];
 const vCount=v=>v.sections.reduce((n,s)=>n+s.questions.length,0);
 const qIcon=q=>({single:'radio',match:'match',text:'text',essay:'doc'}[q.type]||'doc');
-function readRoute(){const m=location.hash.match(/^#variant\/(\d+)$/);if(m&&data.variants.some(v=>v.id===Number(m[1]))){view='editor';variantId=Number(m[1]);sectionId=getV().sections.some(s=>s.id==='grammar')?'grammar':getV().sections[0].id;widgetId=getS().questions[0]||null;masterOpen=false;preview=false;tab='main'}else{view=location.hash==='#comparison'?'comparison':'questions';tab='main';masterOpen=false;preview=false}}
+// Host application behind the task-card overlay. Demo content only.
+const HOME_ICONS={
+  courses:'<path d="m2 8 10-5 10 5-10 5-10-5Zm4 2v6c3 4 9 4 12 0v-6M22 8v8"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2m3 0h2"/>',
+  tasks:'<rect x="3" y="3" width="15" height="18" rx="1"/><path d="M7 7h7M7 11h5M7 15h3m2 4 1-4 7-7 3 3-7 7-4 1Z"/>',
+  inbox:'<path d="M5 3h15v18H5zM2 3h6m2 8 3 3 5-6"/>',
+  people:'<circle cx="9" cy="6" r="4"/><path d="M2 21v-4a7 7 0 0 1 14 0v4H2m15-17a4 4 0 0 1 0 8m2 2c3 1 3 4 3 7"/>',
+  student:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 9-6m2 2h9v7h-9zM15 17h5"/>',
+  sales:'<path d="M3 13h18l-2-7H5l-2 7Zm0 0v8h18v-8M7 17h2m3 0h2M7 6V3h10v3"/>',
+  money:'<path d="M8 3h6a6 6 0 0 1 0 12H8m0-12v19M4 15h4m-4 4h15"/>',
+  catalog:'<path d="m4 4-2 8v9h20v-9l-2-8H4Zm-2 8h6l2 4h4l2-4h6M6 8h12"/>',
+  documents:'<path d="m2 9 20-6-7 18-4-8-9-4Zm9 4L22 3"/>',
+  contacts:'<path d="M17 7a8 6 0 1 0-13 8l-1 4 5-3m9-6a6 5 0 1 1 4 9l1 3-4-2"/>',
+  meetings:'<circle cx="8" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M2 19v-3a6 6 0 0 1 12 0v3H2m14-7a6 6 0 0 1 7 6v1h-5"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  bell:'<path d="M4 17h16l-2-4V8a6 6 0 0 0-12 0v5zM9 20a3 3 0 0 0 6 0"/>',
+  alert:'<path d="m12 2 11 20H1L12 2Z" fill="#f34e47" stroke="none"/><path d="M12 8v6m0 4h.01" stroke="white"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
+};
+const homeIcon=(name)=>`<svg viewBox="0 0 24 24" aria-hidden="true">${HOME_ICONS[name]||ICONS[name]||ICONS.doc}</svg>`;
+const homeNav=[
+  ['courses','Курсы'],['calendar','Занятия'],['tasks','Задания'],['inbox','Входящие',true],
+  ['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['money','Деньги'],
+  ['catalog','Каталог'],['documents','Документы'],['contacts','Контакты','94'],['meetings','Встречи'],
+  ['calendar','Календарь',true],['student','Профиль'],['gear','Настройки']
+];
+function homePage(){
+ const weekdays=['пн','вт','ср','чт','пт','сб','вс'];
+ return `<div class="lms-home" aria-label="Главная страница Saby LMS">
+   <aside class="home-nav"><div class="home-brand"><svg class="home-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#f5f7f8" stroke="none"/><path d="m6 5 20 6-12 5-4 11 1-13z" fill="#0089ff" stroke="none"/><path d="m14 16 12-5-8 10-4-5z" fill="#005cb8" stroke="none"/></svg><span class="brand-saby">saby</span><span class="brand-lms">lms</span><span class="home-ellipsis">•••</span></div>
+   <div class="home-nav-mode">${homeIcon('menu')} <span>ОПТИМАЛЬНАЯ</span></div>
+   <nav aria-label="Основная навигация LMS">${homeNav.map(([icon,label,extra])=>`<button class="home-nav-item" ${label==='Задания'?'data-action="openCard" title="Открыть настройку задания"':'data-action="homeFeedback" data-id="'+esc(label)+'"'}>${homeIcon(icon)}<span>${label}</span>${extra===true?'<small class="home-nav-arrow">›</small>':extra?`<small>${extra}</small>`:''}</button>`).join('')}</nav></aside>
+   <main class="home-content"><div class="home-search"><input type="search" placeholder="Найти" aria-label="Поиск на главной странице"></div>
+   <section class="home-calendar"><div class="home-dates"><div class="home-today"><strong>Сегодня</strong><small>понедельник</small></div>${Array.from({length:24},(_,i)=>{let d=i+8,day=weekdays[(i+1)%7];return `<div class="home-day ${day==='сб'||day==='вс'?'weekend':''}"><span>${d}</span><small>${day}</small></div>`}).join('')}</div><div class="home-calendar-body"><span class="home-clock">12:28</span><span>Время есть, может <u>встретимся?</u></span></div><div class="home-calendar-arrows">⌃ &nbsp;⌄</div></section>
+   <section class="home-courses"><h2>Мои курсы</h2><div class="home-cards">
+   <article class="home-course home-course-muffin"><div class="home-cover"></div><div class="home-card-caption"><small>▰▰▰▰▰▰▰▰▰ 0% &nbsp; 0 баллов</small><h3>Ванильные маффины с изюмом</h3><div class="home-teacher"><span class="home-avatar">Е</span><span>Елена · Преподаватель</span></div></div></article>
+   <article class="home-course home-course-paid"><div class="home-cover"></div><div class="home-card-caption"><h3>Платный</h3><div class="home-teacher"><span class="home-avatar">А</span><div>Алексей<small>Автор курса</small></div></div></div></article>
+   </div></section>
+   <section class="home-catalog"><h2>Доступные курсы</h2><div class="home-catalog-strip"></div></section>
+   </main><aside class="home-tools" aria-label="Инструменты LMS"><span>${homeIcon('grid')}</span><div class="home-tools-bottom"><span class="home-tool-blue">↳<small>2</small>↳</span>${['doc','calendar','phone','chat'].map(i=>`<span>${homeIcon(i)}</span>`).join('')}<span class="home-help">?</span></div></aside>
+   <aside class="home-notices" aria-label="Уведомления"><section><h3>безопасность <small>1</small></h3><div class="home-notice">${homeIcon('desktop')}<div><strong>Вход в кабинет</strong><p>Выполнен вход в систему</p></div><time>10:52</time></div></section>
+   <section><h3>уведомления <small>3</small></h3><div class="home-notice">${homeIcon('bell')}<div><strong>Новые уведомления</strong><p>Проверьте доступные материалы</p></div><time>12:23</time></div></section>
+   <section><h3>сообщения <small>1/3</small></h3><div class="home-notice">${homeIcon('chat')}<div><strong>Учебная группа</strong><p>Создан вебинар</p><small class="home-link">+2 сообщения</small></div><time>2 дек</time></div></section>
+   <section><h3>документы</h3><div class="home-notice">${homeIcon('doc')}<div><strong>Учебные материалы</strong><p>Обновлены документы курса</p></div></div></section>
+   <section><h3>интеграции <small>2</small></h3><div class="home-notice">${homeIcon('alert')}<div><strong>Выгрузка в каталог</strong><p>0 ошибок</p></div><time>12:01</time></div></section>
+   <span class="home-notice-settings">Настроить</span></aside>
+ </div>`;
+}
+let cardOpen=true,taskHost,firstRender=true;
+function ensureHost(){
+ if(taskHost)return;
+ app.innerHTML=homePage()+'<div class="task-panel" id="task-panel" aria-label="Настройка задания"></div>';
+ taskHost=document.getElementById('task-panel');
+}
+
+function readRoute(){cardOpen=location.hash!=='#home';if(!cardOpen){panel=null;modal=null;pop=null}const m=location.hash.match(/^#variant\/(\d+)$/);if(m&&data.variants.some(v=>v.id===Number(m[1]))){view='editor';variantId=Number(m[1]);sectionId=getV().sections.some(s=>s.id==='grammar')?'grammar':getV().sections[0].id;widgetId=getS().questions[0]||null;masterOpen=false;preview=false;tab='main'}else{view=location.hash==='#comparison'?'comparison':'questions';tab='main';masterOpen=false;preview=false}}
 function navigate(target,id){const hash=target==='editor'?`#variant/${id}`:`#${target}`;searchText='';filter='all';bulk=false;checked.clear();modal=null;pop=null;panel=null;if(location.hash===hash){readRoute();render()}else location.hash=hash}
 window.addEventListener('hashchange',()=>{readRoute();render()});readRoute();
 
@@ -61,7 +116,7 @@ function widget(q){let correct=preview?answerSelection[q.id]:q.correct;return `<
 function editorCanvas(){let s=getS();let qs=s.questions.map(getQ).filter(Boolean);let active=qs.find(q=>q.id===widgetId)||qs[0];let info={welcome:'Добро пожаловать! Пройдите тест, чтобы узнать свой уровень английского языка.',written:'Ответьте на вопросы письменной части.',passed:'Поздравляем! Вы успешно прошли тест.',failed:'Вы не набрали проходной балл. Попробуйте ещё раз.'};return `<div class="editor-canvas"><article class="section-card ${device==='phone'?'mobile':''} ${preview?'preview-mode':''}">${preview?'<div class="preview-note">Режим ученика · предпросмотр <button data-action="preview" style="float:right">Выйти</button></div>':''}<div class="section-head"><h2>${esc(s.title)}</h2>${ib('dotsH','sectionMenu','Действия раздела')}</div>${s.kind==='grammar'?`<div class="instruction" data-action="instruction" tabindex="0">${ico('doc')}<div><strong>Перед началом</strong><span>${esc(s.instruction||'Прочитайте вопросы и выберите верные ответы.')}</span></div></div><img class="material" src="assets/grammar.jpg" alt="English Grammar" data-action="material" tabindex="0">`:info[s.kind]?`<div class="instruction"><div><strong>${esc(info[s.kind])}</strong></div></div>`:''}${(preview?qs:active?[active]:[]).map(widget).join('')}${s.extras.map(w=>`<div class="extra-widget"><strong>${esc(w.title||'Виджет')}</strong><p>${esc(w.text||'')}</p></div>`).join('')}${preview?'<button class="primary-btn preview-submit" data-action="submitPreview">Завершить предпросмотр</button>':`<button class="add-widget" data-action="widgets">${ico('plus')} Добавить вопрос, текст, изображение или другой виджет</button>`}</article></div>`}
 function editorView(){return `${editorToolbar()}<div class="editor-main"><nav class="mini-master" aria-label="Содержание">${getV().sections.map(s=>`<button class="mini-mark ${s.id===sectionId?'active':''}" data-action="openMaster" data-id="${esc(s.id)}" title="${esc(s.title)}" aria-label="Открыть содержание: ${esc(s.title)}"></button>`).join('')}</nav>${editorCanvas()}${masterOpen?drawer():''}</div>`}
 function secondary(){return `<div class="secondary-view"><h2>${tab==='answers'?'Ответы':'Статистика'}</h2>${tab==='answers'?'<div class="table-wrap"><table class="comparison-table"><thead><tr><th>Ученик</th><th>Вариант</th><th>Баллы</th><th>Результат</th></tr></thead></table><div class="empty">Пока нет ответов. Это демонстрационный раздел прототипа.</div></div>':`<div class="metric-row"><div class="metric"><strong>${data.variants.length}</strong><small>Варианты</small></div><div class="metric"><strong>${data.questions.length}</strong><small>Вопросы в прототипе</small></div><div class="metric"><strong>0</strong><small>Прошли задание</small></div><div class="metric"><strong>${data.threshold}</strong><small>Порог сдачи</small></div></div><p style="color:var(--muted)">Демонстрационные данные, без подключения к LMS.</p>`}</div>`}
-function render(focusSearch=false){let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas')?.scrollTop||0;app.innerHTML=`<div class="app-shell">${header()}${rail()}<section class="workspace">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;if(view==='editor'){const el=document.querySelector('.editor-canvas');if(el)el.scrollTop=scroll}renderSide();renderModal();renderPop();if(focusSearch){let inp=document.getElementById('search');if(inp){inp.focus();try{inp.setSelectionRange(caret??inp.value.length,caret??inp.value.length)}catch(e){}}}}
+function render(focusSearch=false){let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas')?.scrollTop||0;ensureHost();taskHost.innerHTML=`<div class="app-shell">${header()}${rail()}<section class="workspace">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;taskHost.inert=!cardOpen;taskHost.setAttribute("aria-hidden",String(!cardOpen));if(firstRender){firstRender=false;requestAnimationFrame(()=>requestAnimationFrame(()=>taskHost.classList.toggle("is-open",cardOpen)))}else taskHost.classList.toggle("is-open",cardOpen);if(view==='editor'){const el=document.querySelector('.editor-canvas');if(el)el.scrollTop=scroll}renderSide();renderModal();renderPop();if(focusSearch){let inp=document.getElementById('search');if(inp){inp.focus();try{inp.setSelectionRange(caret??inp.value.length,caret??inp.value.length)}catch(e){}}}}
 
 const formField=(label,name,value,type='text',extra='')=>`<div class="field"><label for="f-${name}">${esc(label)}</label><input id="f-${name}" name="${name}" value="${esc(value)}" type="${type}" ${extra}></div>`;
 const selectField=(label,name,items,value)=>`<div class="field"><label for="f-${name}">${esc(label)}</label><select id="f-${name}" name="${name}">${items.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
@@ -103,7 +158,9 @@ document.addEventListener('click',e=>{
     case 'noop': return;
     case 'navigate':navigate(id);return;
     case 'openVariant':navigate('editor',id);return;
-    case 'closeCard': navigate('questions');toast('Карточка задания');return;
+    case 'closeCard': navigate('home');return;
+    case 'openCard': if(!cardOpen)navigate('questions');return;
+    case 'homeFeedback': toast('Раздел «'+id+'» — демонстрация главной страницы');return;
     case 'tab':tab=id;panel=null;render();return;
     case 'threshold':showModal('threshold');return;
     case 'save':persist();toast('Изменения сохранены');return;
@@ -157,7 +214,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='search'){searchText=e.target.value;const detail=document.querySelector('.root-layout .detail');if(detail)detail.innerHTML=view==='comparison'?comparisonView():questionsView()}});
 document.addEventListener('change',e=>{if(e.target.matches('[data-check-id]')){const id=Number(e.target.dataset.checkId);e.target.checked?checked.add(id):checked.delete(id);render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modal){modal=null;renderModal()}else if(pop){pop=null;renderPop()}else if(panel){panel=null;renderSide()}else if(masterOpen){masterOpen=false;render()}else if(preview){preview=false;render()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();persist();toast('Изменения сохранены')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modal){modal=null;renderModal()}else if(pop){pop=null;renderPop()}else if(panel){panel=null;renderSide()}else if(masterOpen){masterOpen=false;render()}else if(preview){preview=false;render()}else if(cardOpen){navigate('home')}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();persist();toast('Изменения сохранены')}});
 document.addEventListener('submit',e=>{
   if(e.target.id==='comment-form'){e.preventDefault();let val=new FormData(e.target).get('comment').trim();if(val){change(()=>data.comments.push(val),'Добавлен комментарий');renderSide()}return}
   if(e.target.id!=='modal-form'||!modal)return;e.preventDefault();const f=new FormData(e.target),m=modal;let message='Изменения сохранены';

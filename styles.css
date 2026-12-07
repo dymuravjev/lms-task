@@ -4,3 +4,97 @@
 @media(max-width:760px){:root{--header:112px;--toolbar:51px;--rail:44px;--master:168px}.app-header{padding:0 8px}.header-top{height:51px}.threshold{font-size:13px;gap:6px}.header-actions{gap:7px}.publish{font-size:13px;padding-left:9px;height:29px;gap:5px}.publish .confirm-arrow{height:27px;width:27px}.btn-save{width:28px;height:28px}.header-tabs{height:61px;flex-wrap:wrap;gap:3px;align-items:center;position:relative;padding-bottom:2px}.main-tab{flex-basis:100%;font-size:16px;padding-bottom:5px;white-space:nowrap}.main-tab.is-active:after{height:3px;width:34px}.text-tabs{margin-left:auto;gap:16px;align-items:center}.text-tab{font-size:13px;padding-bottom:4px}.header-icon-tabs{gap:0;padding:0}.header-icon-tabs .icon-button{width:28px;height:27px}.header-icon-tabs svg{width:21px;height:21px}.right-rail{gap:4px}.right-rail .icon-button{width:35px;height:34px}.right-rail .icon-button svg{width:21px;height:21px}.right-rail .help{width:32px;height:32px;font-size:22px}.root-layout{grid-template-columns:var(--master) minmax(0,1fr)}.master{padding-right:6px}.nav-row{font-size:14px;gap:3px;padding-left:17px;padding-right:5px;min-height:37px}.nav-row .muted-icon{width:15px;height:15px}.nav-row.active:before{left:4px;width:4px}.nav-count{font-size:13px}.master-actions{margin-left:9px}.text-action{font-size:14px;white-space:normal;text-align:left}.workspace-toolbar{padding:0 6px 0 9px}.primary-add{width:42px;height:32px}.search-box{width:min(48vw,260px);height:35px}.search-box input{font-size:14px;padding:4px 7px}.search-chip{font-size:13px;padding:5px 8px}.filter-button{width:30px}.question-list{padding-right:5px}.question-card{padding:9px 8px;gap:6px;min-height:65px;flex-wrap:wrap}.question-kind{width:23px}.question-kind svg{width:22px;height:22px}.question-title{font-size:15px;flex:1 1 calc(100% - 45px)}.question-meta,.question-actions{width:100%;gap:14px;justify-content:flex-end}.question-meta .score{font-size:16px}.question-meta svg{width:21px;height:21px}.question-actions .icon-button{height:28px;width:31px}.question-actions .icon-button svg{width:20px;height:20px}.difficulty i{height:13px;width:6px}.comparison-table{min-width:580px}.editor-toolbar{gap:6px}.back{font-size:14px}.back svg{width:20px;height:20px}.editor-tool-left{position:static;margin-left:auto;gap:4px}.segmented .icon-button{width:29px;height:28px}.segmented svg{width:18px;height:18px}.more-editor{width:29px;height:30px}.editor-tool-right{gap:0;margin:0}.editor-tool-right .icon-button{width:27px;height:35px}.editor-tool-right svg{width:21px;height:21px}.editor-canvas{padding:2px 8px 22px 32px}.mini-master{width:28px}.mini-mark{width:27px;height:23px}.mini-mark:after{width:17px}.section-card{padding:12px;border-radius:15px}.section-head h2{font-size:21px}.instruction{padding:9px;gap:6px;min-height:55px}.instruction strong{font-size:17px}.instruction span{font-size:13px}.material{aspect-ratio:2.5/1}.widget-title,.answer{font-size:17px}.widget-meta{gap:12px;padding:12px 0;font-size:13px}.add-widget{font-size:13px}.master-drawer{width:min(330px,calc(100% - 14px));left:5px;bottom:8px}.secondary-view{padding:18px 14px}}
 @media(max-width:500px){:root{--master:130px}.root-layout{grid-template-columns:var(--master) minmax(0,1fr)}.header-top .threshold .value{max-width:82px;overflow:hidden;text-overflow:ellipsis}.publish{padding-left:7px}.header-actions{gap:4px}.header-tabs{gap:0}.nav-row{font-size:13px}.nav-row .muted-icon{display:none}.master-actions{margin-left:6px}.text-action{font-size:13px}.editor-tool-right .icon-button:nth-child(1),.editor-tool-right .icon-button:nth-child(2){display:none}.question-title{font-size:14px}.question-meta{gap:6px}.search-tools{gap:1px}.search-box{width:clamp(120px,40vw,240px)}.modal{padding:16px}.modal-header h2{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* v1.20: main LMS workspace and task card overlay. */
+:root{--home-sidebar:200px;--home-notices:252px;--home-tools:52px;--task-width:min(1495px,calc(100vw - clamp(72px,17vw,426px)))}
+#app{position:relative;overflow:hidden;background:#f7f7f7}
+.lms-home{position:absolute;inset:0;display:grid;grid-template-columns:var(--home-sidebar) minmax(0,1fr) var(--home-tools) var(--home-notices);background:#f7f7f7;color:#191919;font:16px/1.3 Arial,Helvetica,sans-serif;overflow:hidden}
+.home-nav{background:#e9e9e9;height:100%;overflow:hidden;padding:0 0 12px}
+.home-brand{height:48px;display:flex;align-items:center;padding:0 12px;gap:0;white-space:nowrap;font-size:22px;letter-spacing:-1.2px;position:relative}
+.home-brand .home-logo{width:32px;height:32px;margin-right:9px}
+.brand-saby{color:#008bff;font-weight:400}.brand-lms{color:#101010;font-weight:600}
+.home-ellipsis{font-size:17px;letter-spacing:1px;color:#a7c4e8;margin-left:auto}
+.home-nav-mode{display:flex;gap:14px;align-items:center;color:#8693ad;letter-spacing:.7px;font-size:10px;height:32px;padding:0 19px}
+.home-nav-mode svg{width:16px;height:16px;stroke-width:1.3}
+.home-nav nav{display:flex;flex-direction:column}
+.home-nav-item{display:flex;align-items:center;gap:13px;min-height:40px;width:100%;padding:5px 16px 5px 18px;text-align:left;font-size:16px;font-weight:400;overflow:hidden;background:transparent}
+.home-nav-item:hover,.home-nav-item:focus-visible{background:#dce9f6}
+.home-nav-item svg{width:20px;height:20px;color:#4c5260;stroke-width:1.1}
+.home-nav-item span{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.home-nav-item small{color:#7596c3;font-size:14px;flex:none}
+.home-nav-arrow{font-size:26px!important;font-weight:300;color:#9fbedf!important}
+.home-content{min-width:0;overflow:hidden;position:relative;padding:0 8px 22px}
+.home-search{height:46px;display:flex;align-items:center;padding:0 4px}
+.home-search input{width:min(300px,95%);height:26px;border-radius:18px;border:1px solid #dddfe4;background:#fff;padding:2px 10px;font-size:14px;color:#313e78}
+.home-search input::placeholder{color:#b5bdcf}
+.home-calendar{height:377px;position:relative;border-radius:10px;box-shadow:0 1px 8px #00000009;background:linear-gradient(150deg,#fff 4%,#fafafa 58%,#fdfdfd);overflow:hidden}
+.home-dates{height:60px;display:flex;align-items:stretch;box-shadow:0 4px 9px #00000007;background:#fff;overflow:hidden;white-space:nowrap}
+.home-today{position:relative;padding:12px 12px 0;flex:0 0 103px;background:linear-gradient(90deg,#fff,#fafafa);display:flex;flex-direction:column;gap:4px}
+.home-today:before{content:"";position:absolute;top:12px;left:0;width:4px;height:22px;background:#0085f2;border-radius:0 4px 4px 0}
+.home-today strong{font-size:18px;color:#111}
+.home-dates small{font-size:12px;color:#a2a2a2;font-weight:400}
+.home-day{min-width:32px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:18px;font-weight:500}
+.home-day.weekend{color:#9c9c9c}
+.home-calendar-body{display:flex;align-items:center;gap:28px;padding:20px 10px;color:#909ab5;font-size:18px;white-space:nowrap}
+.home-clock{font:bold 12px Arial,sans-serif;color:white;background:#6656b7;padding:1px 6px;border-radius:4px 10px 10px 4px;position:relative}
+.home-clock:after{content:"";position:absolute;top:50%;left:100%;width:12px;border-top:1px dashed #6656b7}
+.home-calendar-arrows{position:absolute;right:14px;bottom:6px;background:#fafafa;box-shadow:0 1px 6px #00000012;padding:2px 11px;border-radius:17px;color:#7b849b;font-size:18px}
+.home-courses h2,.home-catalog h2{font-size:18px;margin:20px 12px 12px;font-weight:600}
+.home-cards{display:flex;gap:12px;overflow:hidden}
+.home-course{width:350px;flex:0 0 350px;height:323px;border-radius:13px;box-shadow:0 1px 7px #0000000b;overflow:hidden;position:relative;background:white}
+.home-cover{width:100%;height:196px;background-image:url("assets/home-covers.jpg");background-size:200% 100%;background-repeat:no-repeat}
+.home-course-muffin{background:#101a06;color:#fff}
+.home-course-muffin .home-cover{background-position:left center}
+.home-course-paid .home-cover{background-position:right center}
+.home-card-caption{height:127px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+.home-card-caption h3{font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.home-card-caption small{font-size:12px;color:inherit;opacity:.75}
+.home-teacher{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;overflow:hidden}
+.home-teacher small{display:block;margin-top:2px}
+.home-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:#ccd8ca;color:#4a6557;font-size:18px;font-weight:600;flex:none}
+.home-course-paid .home-avatar{background:#e7dfce;color:#936d47}
+.home-catalog h2{margin-top:25px}
+.home-catalog-strip{height:57px;width:100%;max-width:1398px;background-image:url("assets/home-catalog.jpg");background-size:auto 57px;background-repeat:repeat-x;border-radius:8px}
+.home-tools{position:relative;padding-top:48px;display:flex;align-items:center;flex-direction:column;color:#656c87;background:#f7f7f7}
+.home-tools>span svg{width:20px;height:20px;stroke-width:1.7}
+.home-tools-bottom{display:grid;gap:16px;position:absolute;bottom:5px;justify-items:center;width:100%}
+.home-tools-bottom span{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#eaeaec;color:#50596a}
+.home-tools-bottom svg{width:18px;height:18px;stroke-width:1.1}
+.home-tools-bottom .home-tool-blue{height:72px;background:#225da4;color:white;border-radius:50px;gap:0;font-size:16px;padding:6px}
+.home-tool-blue small{font-size:14px;line-height:1}
+.home-tools-bottom .home-help{background:#efebf9;color:#7147c8;border:1px solid #d8cafa;font-size:22px}
+.home-notices{background:#ececec;padding:15px 18px 15px 20px;position:relative;font-size:14px;overflow:hidden;color:#161616}
+.home-notices section{margin-bottom:26px}
+.home-notices h3{font-size:14px;font-weight:400;color:#c63f00;margin:0 0 10px}
+.home-notices h3 small{font-size:14px;color:#9e9e9e}
+.home-notice{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;color:#263b77;align-items:start}
+.home-notice svg{color:#8694af;width:24px;height:24px;stroke-width:1}
+.home-notice strong{font-size:14px;font-weight:400;display:block}
+.home-notice p{color:#9b9b9b;margin:2px 0 0;line-height:1.25}
+.home-notice time{color:#a1a1a1;font-size:12px;white-space:nowrap;padding-top:2px}
+.home-link{color:#337ab7;font-size:12px}
+.home-notice-settings{position:absolute;bottom:12px;left:78px;color:#9b9b9b}
+
+/* The task host is independent of the underlying LMS grid. */
+.task-panel{position:absolute;right:0;top:0;bottom:0;width:var(--task-width);background:var(--shell);border-radius:10px 0 0 10px;box-shadow:-7px 0 24px #36354430;overflow:hidden;z-index:10;transform:translateX(102%);visibility:hidden;transition:transform .26s cubic-bezier(.22,.8,.27,1),visibility 0s linear .26s;container-type:inline-size;container-name:task}
+.task-panel.is-open{transform:translateX(0);visibility:visible;transition:transform .26s cubic-bezier(.22,.8,.27,1),visibility 0s}
+.task-panel .app-shell{height:100%;min-height:0;--master:clamp(255px,25.6cqw,383px)}
+.task-panel .search-box{width:clamp(210px,25cqw,360px)}
+@container task (max-width:1250px){.task-panel .app-shell{--master:clamp(205px,28cqw,345px)}}
+@media(max-width:1450px) and (min-width:761px){
+ .task-panel .app-shell{--rail:52px;--header:108px;--toolbar:50px}
+ .task-panel .app-header{padding-left:18px;padding-right:8px}.task-panel .header-top{height:55px}.task-panel .header-tabs{height:53px}
+ .task-panel .main-tab{font-size:20px}.task-panel .text-tabs{gap:20px;margin-right:6px}.task-panel .text-tab{font-size:16px}
+ .task-panel .threshold{font-size:16px;gap:12px}.task-panel .publish{font-size:16px;height:32px;gap:9px;padding-left:13px}.task-panel .publish .confirm-arrow{width:30px;height:30px}
+ .task-panel .btn-save{width:31px;height:31px}.task-panel .header-icon-tabs{gap:2px;padding-right:3px}.task-panel .header-actions{gap:12px}
+ .task-panel .right-rail .icon-button{width:42px;height:37px}.task-panel .right-rail{gap:6px}.task-panel .right-rail .icon-button svg{width:24px;height:24px}
+ .task-panel .nav-row{font-size:17px;padding-left:25px;min-height:39px}.task-panel .nav-row.active:before{left:7px}.task-panel .master-actions{margin-left:23px}.task-panel .text-action{font-size:16px}
+ .task-panel .question-card{min-height:57px;gap:8px;padding:8px 12px;border-radius:16px}.task-panel .question-kind{width:32px}.task-panel .question-kind svg{width:26px;height:26px}.task-panel .question-title{font-size:17px}.task-panel .question-meta,.task-panel .question-actions{width:142px;gap:14px}.task-panel .question-meta .score{font-size:21px;width:28px}.task-panel .question-meta svg{width:26px;height:26px}.task-panel .question-actions .icon-button{width:36px}.task-panel .question-actions .icon-button svg{width:24px;height:24px}
+ .task-panel .comparison-table{font-size:16px}.task-panel .comparison-table td,.task-panel .comparison-table th{padding:11px 9px}
+ .task-panel .section-card{max-width:850px;padding:16px 20px}.task-panel .section-head h2{font-size:23px}.task-panel .answer{font-size:18px}.task-panel .editor-canvas{padding-left:52px}.task-panel .mini-master{width:52px}.task-panel .mini-mark{width:46px}.task-panel .master-drawer{width:min(345px,calc(100% - 20px))}.task-panel .back{font-size:18px}.task-panel .editor-tool-left{left:calc(var(--master) + 8px)}
+ .side-panel{right:52px}
+}
+@media(max-width:1100px){:root{--home-notices:200px;--home-sidebar:190px}.home-nav-item{font-size:15px}}
+@media(max-width:760px){:root{--task-width:100vw;--home-sidebar:60px;--home-tools:40px;--home-notices:0px}.task-panel{border-radius:0}.task-panel .app-shell{--master:168px}.task-panel .search-box{width:min(48cqw,260px)}.home-notices{display:none}.home-brand{padding:8px 12px}.home-brand .home-logo{margin:0;flex:none}.brand-saby,.brand-lms,.home-ellipsis,.home-nav-mode span,.home-nav-item span,.home-nav-item small{display:none}.home-nav-item{justify-content:center;padding:10px}.home-nav-mode{justify-content:center;padding:0}.home-cards{overflow-x:auto}.home-course{width:270px;flex-basis:270px}.home-cover{height:151px}.home-card-caption{height:170px}}
+@media(max-width:500px){.task-panel .app-shell{--master:130px}.task-panel .search-box{width:clamp(120px,40cqw,240px)}}
+@media(prefers-reduced-motion:reduce){.task-panel{transition:none!important}}
