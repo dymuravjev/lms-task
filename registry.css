@@ -168,3 +168,8 @@
 .reg-stats-total th,.reg-stats-total td{padding-top:0;padding-bottom:0;height:23px}
 .reg-stats-total button{line-height:20px}
 .reg-own-row .reg-row-heading{padding-right:165px}
+.lms-home.is-registry .sidebar__top .home-ellipsis{display:flex}
+.lms-home.is-registry .sidebar--compact .home-ellipsis{display:none}
+.reg-command .lms-kit-icon{width:24px;height:24px;font-size:24px;color:#656c87}
+.reg-search-tools>.reg-command .lms-kit-icon{width:20px;height:20px;font-size:20px}
+.reg-more .lms-kit-icon{width:20px;height:18px;font-size:20px}

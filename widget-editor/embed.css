@@ -1,0 +1,15 @@
+/* Integration shell only. Source PropertyGrid and widget styles are not restyled. */
+body.lms-embedded{min-width:0;background:#eae9ee}
+.lms-embedded .demo-frame.df{margin:0;padding:0;height:100dvh;border:0;border-radius:0;background:#eae9ee}
+.lms-embedded .demo-frame.df[hidden]{display:none!important}
+.lms-embedded .demo-frame .df-head,.lms-embedded .system.df-panel,.lms-embedded #demo-actions,.lms-embedded .bk-actions{display:none!important}
+.lms-embedded .layout{display:block;height:100%;overflow:hidden}
+.lms-embedded .demo{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);grid-template-rows:minmax(0,1fr);gap:16px;padding:14px;background:#eae9ee;overflow:hidden;border-radius:0}
+.lms-embedded .demo-left{overflow:auto;scrollbar-width:none;margin:0;padding:4px}
+.lms-embedded .demo-left::-webkit-scrollbar{display:none}
+.lms-embedded .widget-size{max-width:none}
+.lms-embedded .demo-right{min-height:0;height:100%;overflow:hidden}
+.lms-embedded .pe.pg{max-height:100%;width:100%;max-width:none}
+.lms-embedded .pg-scroll{scrollbar-width:none}
+.lms-embedded .pg-scroll::-webkit-scrollbar{display:none}
+@media(max-width:720px){.lms-embedded .demo{display:flex;flex-direction:column;overflow:auto;gap:12px;padding:8px}.lms-embedded .demo-left{overflow:visible;flex:none}.lms-embedded .demo-right{height:auto;min-height:350px;overflow:visible;flex:none}.lms-embedded .pe.pg{max-height:65vh}}
