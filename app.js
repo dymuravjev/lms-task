@@ -66,14 +66,17 @@ const homeNav=[
   ['catalog','Каталог'],['documents','Документы'],['contacts','Контакты','94'],['meetings','Встречи'],
   ['calendar','Календарь',true],['student','Профиль'],['gear','Настройки']
 ];
-const accordionGlyphs={courses:"e959",tasks:"e943",inbox:"e903",people:"e938",student:"e962",sales:"e931",money:"e936",catalog:"e945",contacts:"e928",meetings:"e979",gear:"e92d"};
+const accordionGlyphs={books:'e913',building:'e93f',courses:"e959",tasks:"e943",inbox:"e903",people:"e938",student:"e962",sales:"e931",money:"e936",catalog:"e945",contacts:"e928",meetings:"e979",gear:"e92d"};
+const registryHomeNav=[['courses','Курсы'],['calendar','Занятия'],['tasks','Задания'],['inbox','Согласования'],['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['student','Клиенты'],['money','Деньги'],['catalog','Каталог'],['documents','Диск'],['books','База знаний'],['contacts','Контакты'],['meetings','Встречи'],['building','Помещения'],['calendar','Календарь',true],['student','Профиль'],['gear','Настройки']];
+const homeNavItem=([icon,label,extra])=>`<button class="accordion__item" aria-label="${esc(label)}" ${label==='Задания'?'data-action="openTasks" title="Открыть раздел Задания"':'data-action="homeFeedback" data-id="'+esc(label)+'"'}><span class="accordion__icon" aria-hidden="true">${accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon)}</span><span class="accordion__title">${label}</span>${extra===true?'<small class="accordion__extra">›</small>':extra?`<small class="accordion__extra">${extra}</small>`:''}</button>`;
+function homeAccordion(items){return items.map(homeNavItem).join('')}
 function homePage(){
  const weekdays=['пн','вт','ср','чт','пт','сб','вс'];
  return `<div class="lms-home" aria-label="Главная страница Saby LMS">
    <aside class="sidebar" id="lms-sidebar"><div class="sidebar__header">
    <div class="sidebar__top"><button class="sidebar__bird" data-action="homeFeedback" data-id="Главная" title="Saby LMS"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m6 5 20 6-12 5-4 11 1-13z" fill="#0085f2" stroke="none"/><path d="m14 16 12-5-8 10-4-5z" fill="#005cb8" stroke="none"/></svg></button><span class="sidebar__logo"><span class="sidebar__logo-name">saby</span><span class="sidebar__logo-title">lms</span></span><span class="home-ellipsis">•••</span></div>
    <div class="sidebar__bottom"><button class="sidebar__toggle" data-action="toggleAccordion" aria-label="Свернуть или развернуть аккордеон"></button><span class="sidebar__scheme">оптимальная</span></div></div>
-   <nav class="accordion" aria-label="Основная навигация LMS">${homeNav.map(([icon,label,extra])=>`<button class="accordion__item" aria-label="${esc(label)}" ${label==='Задания'?'data-action="openCard" title="Открыть настройку задания"':'data-action="homeFeedback" data-id="'+esc(label)+'"'}><span class="accordion__icon" aria-hidden="true">${accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon)}</span><span class="accordion__title">${label}</span>${extra===true?'<small class="accordion__extra">›</small>':extra?`<small class="accordion__extra">${extra}</small>`:''}</button>`).join('')}</nav></aside>
+   <nav class="accordion" aria-label="Основная навигация LMS">${homeAccordion(homeNav)}</nav></aside>
    <main class="home-content"><div class="home-search"><input type="search" placeholder="Найти" aria-label="Поиск на главной странице"></div>
    <section class="home-calendar"><div class="home-dates"><div class="home-today"><strong>Сегодня</strong><small>понедельник</small></div>${Array.from({length:24},(_,i)=>{let d=i+8,day=weekdays[(i+1)%7];return `<div class="home-day ${day==='сб'||day==='вс'?'weekend':''}"><span>${d}</span><small>${day}</small></div>`}).join('')}</div><div class="home-calendar-body"><span class="home-clock">12:28</span><span>Время есть, может <u>встретимся?</u></span></div><div class="home-calendar-arrows">⌃ &nbsp;⌄</div></section>
    <section class="home-courses"><h2>Мои курсы</h2><div class="home-cards">
@@ -88,6 +91,7 @@ function homePage(){
    <section><h3>документы</h3><div class="home-notice">${homeIcon('doc')}<div><strong>Учебные материалы</strong><p>Обновлены документы курса</p></div></div></section>
    <section><h3>интеграции <small>2</small></h3><div class="home-notice">${homeIcon('alert')}<div><strong>Выгрузка в каталог</strong><p>0 ошибок</p></div><time>12:01</time></div></section>
    <span class="home-notice-settings">Настроить</span></aside>
+   <div id="registry-pane"></div>
  </div>`;
 }
 let cardOpen=true,taskHost,firstRender=true;
@@ -97,15 +101,22 @@ function ensureHost(){
  taskHost=document.getElementById('task-panel');
 }
 
+const registry=window.TaskRegistry;let backgroundPage='tasks',templateTitle=null;
 let demoFill='typical',typicalData=data,typicalUndo=undoStack,typicalRedo=redoStack,activeScreen='questions',masterWidth='normal',dotsVisible=false,homeCollapsed=false,attachmentName='',feedParticipants=false;
 const screenFill={chat:(data.comments?.length?'typical':'first'),answers:'first'};
-const screenName=()=>!cardOpen?'home':tab==='main'?view:tab;
+const screenName=()=>!cardOpen?(backgroundPage==='tasks'?registry.screen():'home'):tab==='main'?view:tab;
 function restoreTypical(){if(demoFill==='typical'){typicalData=data;typicalUndo=undoStack;typicalRedo=redoStack}else{data=typicalData;undoStack=typicalUndo;redoStack=typicalRedo}demoFill='typical'}
-function currentRoute(){return !cardOpen?'#home':tab!=='main'?'#'+tab:view==='editor'?'#variant/'+variantId:'#'+view}
+function currentRoute(){return !cardOpen?(backgroundPage==='tasks'?registry.hash():'#home'):tab!=='main'?'#'+tab:view==='editor'?'#variant/'+variantId:'#'+view}
 function saveRoute(){history.replaceState(null,'',currentRoute())}
 function applyFill(screen,fill){
  restoreTypical();activeScreen=screen;demoFill=fill||'typical';screenFill[screen]=demoFill;
  searchText='';filter='all';bulk=false;checked.clear();if(demoFill!=='typical'){data=clone(typicalData);undoStack=[];redoStack=[]}
+ if(screen.startsWith('registry')){
+   if(fill==='emptySearch'){registry.state.search='нет совпадений';registry.state.syntheticSearch=true}
+   else if(registry.state.syntheticSearch){registry.state.search='';registry.state.syntheticSearch=false}
+   if(fill==='emptyFilter'){registry.state.filter='review';registry.state.syntheticFilter=true}
+   else if(registry.state.syntheticFilter){registry.state.filter='all';registry.state.syntheticFilter=false}
+ }
  if(screen==='questions'){
    if(fill==='first'){data.questions=[];data.variants=[];selectedQ=null}
    if(fill==='max'){for(let i=0;i<28;i++){const q=clone(seedQuestions[i%seedQuestions.length]);q.id=nextId(data.questions);q.title=['Выберите подходящий ответ','Определите значение выражения','Сопоставьте грамматические формы','Заполните пропуски в предложении'][i%4]+' · '+(i+7);data.questions.push(q)}}
@@ -130,12 +141,31 @@ function applyFill(screen,fill){
 }
 function switchDemoScreen(){const screen=screenName();if(activeScreen===screen)return;restoreTypical();if(screen==='editor'&&getV()){if(!getV().sections.some(s=>s.id===sectionId))sectionId=getV().sections[0].id;widgetId=getS()?.questions[0]||null}applyFill(screen,screenFill[screen]||'typical')}
 function readRoute(){
- restoreTypical();cardOpen=location.hash!=='#home';panel=null;modal=null;pop=null;preview=false;masterOpen=false;
- const hash=location.hash, m=hash.match(/^#variant\/(\d+)$/);
+ restoreTypical();panel=null;modal=null;pop=null;preview=false;masterOpen=false;
+ const hash=location.hash;
+ if(!hash||hash==='#home'||hash.startsWith('#tasks')){
+   cardOpen=false;templateTitle=null;view='questions';tab='main'; backgroundPage=hash==='#home'?'home':'tasks';
+   if(backgroundPage==='tasks')registry.read(hash||'#tasks/processing');
+   applyFill(screenName(),screenFill[screenName()]||'typical');return
+ }
+ cardOpen=true;const m=hash.match(/^#variant\/(\d+)$/);
  if(m&&data.variants.some(v=>v.id===Number(m[1]))){view='editor';variantId=Number(m[1]);sectionId=getV().sections.some(s=>s.id==='grammar')?'grammar':getV().sections[0].id;widgetId=getS().questions[0]||null;tab='main'}
  else if(['#answers','#statistics','#chat','#feed'].includes(hash)){if(view==='editor'&&!getV())view='questions';tab=hash.slice(1)}
  else{view=hash==='#comparison'?'comparison':'questions';tab='main'}
  applyFill(screenName(),screenFill[screenName()]||'typical')
+}
+function goRegistry(){
+ backgroundPage='tasks';const h=registry.hash();if(location.hash===h){readRoute();render()}else location.hash=h
+}
+function closeTaskCard(){if(backgroundPage==='tasks')goRegistry();else navigate('home')}
+function openRegistryTemplate(id){
+ const t=registry.getTemplate(id);templateTitle=t.id==='test'?null:t.title;backgroundPage='tasks';navigate('questions')
+}
+function backgroundRender(){
+ const home=document.querySelector('.lms-home');const pane=document.getElementById('registry-pane');if(!home||!pane)return;
+ home.classList.toggle('is-registry',backgroundPage==='tasks');
+ const accordion=home.querySelector('.accordion');if(accordion.dataset.context!==backgroundPage){accordion.innerHTML=homeAccordion(backgroundPage==='tasks'?registryHomeNav:homeNav);accordion.dataset.context=backgroundPage}const regNav=home.querySelector('[data-action="openTasks"]');regNav?.classList.toggle('is-selected',backgroundPage==='tasks');
+ if(backgroundPage==='tasks'){const detail=pane.querySelector('.reg-detail'),master=pane.querySelector('.reg-master'),query=document.activeElement?.id==='reg-search',caret=query?document.activeElement.selectionStart:null,ds=detail?.scrollTop||0,ms=master?.scrollTop||0;pane.innerHTML=registry.draw(screenFill[registry.screen()]||'typical');pane.querySelector('.reg-detail').scrollTop=ds;pane.querySelector('.reg-master').scrollTop=ms;if(query){let input=pane.querySelector('#reg-search');input.focus();input.setSelectionRange(caret,caret)}}
 }
 function navigate(target,id){
  if(target==='editor'&&demoFill!=='typical'&&!typicalData.variants.some(v=>v.id===Number(id))&&data.variants.some(v=>v.id===Number(id))){
@@ -144,12 +174,12 @@ function navigate(target,id){
 function setCardTab(id){if(!['main','answers','statistics','chat','feed'].includes(id))return;panel=null;modal=null;pop=null;if(tab!==id){attachmentName='';feedParticipants=false}tab=id;cardOpen=true;switchDemoScreen();saveRoute();render()}
 window.addEventListener('hashchange',()=>{readRoute();render()});readRoute();
 function taskTab(id,title,icon){const selected=tab===id;return `<button class="tabs__item ${id==='main'?'tabs__item--main':''} ${selected?'is-selected':''}" role="tab" aria-selected="${selected}" title="${esc(title)}" aria-label="${esc(title)}" data-action="tab" data-id="${id}">${icon?`<span class="tabs__icon">${ico(icon)}</span>`:`<span class="tabs__caption" data-caption="${esc(title)}">${esc(title)}</span>`}</button>`}
-function header(){return `<header class="app-header"><div class="header-top"><button class="threshold" data-action="threshold" title="Настроить порог сдачи"><span>Порог сдачи</span><span class="value">${data.threshold} из ${data.max} баллов</span></button><div class="header-actions"><button class="btn-save" data-action="save" aria-label="Сохранить" title="Сохранить">${ico('check')}</button><button class="publish ${data.published?'is-published':''}" data-action="publish">${data.published?'Опубликовано':'Опубликовать'}<span class="confirm-arrow">${ico(data.published?'check':'arrow')}</span></button></div></div><div class="tabs tabs--size-4xl tabs--no-border tabs--padding-null task-tabs" role="tablist" aria-label="Вкладки задания">${taskTab('main',data.title)}<span class="tabs__space"></span>${taskTab('answers','Ответы')}${taskTab('statistics','Статистика')}${taskTab('chat','Переписка','chat')}${taskTab('feed','Лента','history')}</div></header>`}
+function header(){return `<header class="app-header"><div class="header-top"><button class="threshold" data-action="threshold" title="Настроить порог сдачи"><span>Порог сдачи</span><span class="value">${data.threshold} из ${data.max} баллов</span></button><div class="header-actions"><button class="btn-save" data-action="save" aria-label="Сохранить" title="Сохранить">${ico('check')}</button><button class="publish ${data.published?'is-published':''}" data-action="publish">${data.published?'Опубликовано':'Опубликовать'}<span class="confirm-arrow">${ico(data.published?'check':'arrow')}</span></button></div></div><div class="tabs tabs--size-4xl tabs--no-border tabs--padding-null task-tabs" role="tablist" aria-label="Вкладки задания">${taskTab('main',templateTitle||data.title)}<span class="tabs__space"></span>${taskTab('answers','Ответы')}${taskTab('statistics','Статистика')}${taskTab('chat','Переписка','chat')}${taskTab('feed','Лента','history')}</div></header>`}
 function rail(){let editor=view==='editor'&&tab==='main';return `<aside class="right-rail" aria-label="Команды карточки">${ib('x','closeCard','Закрыть карточку','close-top')}${editor?`${ib('plus','addQuestion','Добавить вопрос','create-question')}${ib('db','bank','Из банка')}${ib('layers','widgets','Виджеты')}<div class="rail-gap"></div>`:''}${ib('gear','settings','Настройки задания')}${ib('chart','tab','Статистика','','statistics')}${ib('bulk','bulk','Массовые операции',bulk?'is-active':'')}${ib('cards','panel','Связанные материалы','','Материалы')}${ib('flag','panel','Отметки','','Отметки')}${ib('magic','generateVariant','Сгенерировать вариант')}${ib('link','share','Ссылка на задание')}<button class="help" data-action="panel" data-id="Помощь" title="Помощь" aria-label="Помощь">?</button></aside>`}
 const filterNames={all:'Все',auto:'Автоматически',manual:'Вручную',easy:'Лёгкие',medium:'Средние',hard:'Сложные'};
 function searchBar(){return `<div class="search-tools"><div class="search-box"><input id="search" aria-label="Поиск" placeholder="Найти" autocomplete="off" value="${esc(searchText)}"><button class="search-chip" data-action="filterMenu">${esc(filterNames[filter]||'Все')}</button></div>${ib('filter','filterMenu','Фильтр','filter-button')}</div>`}
 function masterItem(title,action,id,selected=false,count=null,icon=null){
- return `<button class="ml__item ${selected?'is-selected':''}" ${selected?'aria-current="true"':''} data-action="${action}" data-id="${esc(id)}">${icon?`<span class="ml__icon">${ico(icon)}</span>`:''}<span class="ml__caption">${esc(title)}</span>${count!==null?`<span class="ml__counter"><span class="ml__count">${count}</span></span>`:''}</button>`
+ return `<button class="ml__item ${selected?'is-selected':''}" ${selected?'aria-current="true"':''} data-action="${action}" data-id="${esc(id)}"><span class="ml__caption task-variant-caption"><span>${esc(title)}</span>${icon?`<span class="ml__icon">${ico(icon)}</span>`:''}</span>${count!==null?`<span class="ml__counter"><span class="ml__count">${count}</span></span>`:''}</button>`
 }
 function rootMaster(){return `<nav class="master" aria-label="Навигация по заданию"><div class="ml">${masterItem('Вопросы','navigate','questions',view==='questions',data.questions.length+(demoFill==='typical'&&data.questions.length===6?2:0))}${masterItem('Сравнение','navigate','comparison',view==='comparison')}<div class="ml variant-list">${data.variants.map(v=>masterItem(v.title,'openVariant',v.id,false,vCount(v),v.method==='manual'?'manual':'gear')).join('')}</div></div><div class="master-actions"><button class="text-action" data-action="createVariant">Создать вариант</button><button class="text-action" data-action="generateVariant">Сгенерировать</button></div></nav>`}
 function emptyResult(screen){const noun=screen==='questions'?'вопросы':'варианты';const search=!!searchText,filtered=filter!=='all';return `<div class="empty context-empty"><strong>${search?'Ничего не найдено':filtered?'Нет '+(screen==='questions'?'вопросов':'вариантов')+' по фильтру':screen==='questions'?'В задании пока нет вопросов':'В задании пока нет вариантов'}</strong><span>${search?'Попробуйте изменить запрос.':filtered?'Измените параметры отбора.':'Добавьте '+noun+', чтобы начать настройку.'}</span>${!search&&!filtered?`<button class="text-action" data-action="${screen==='questions'?'addQuestion':'createVariant'}">Добавить ${screen==='questions'?'вопрос':'вариант'}</button>`:''}</div>`}
@@ -184,15 +214,15 @@ function secondary(){
  const res=sampleResults(),passed=res.filter(r=>r.score>=data.threshold).length;
  return `<div class="secondary-view"><h2>${tab==='answers'?'Ответы':'Статистика'}</h2>${tab==='answers'?`<div class="table-wrap"><table class="comparison-table answer-table"><thead><tr><th>Ученик</th><th>Вариант</th><th>Баллы</th><th>Результат</th></tr></thead><tbody>${res.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.variant}</td><td>${r.score} из ${data.max}</td><td class="${r.score>=data.threshold?'answer-pass':'answer-fail'}">${r.score>=data.threshold?'Сдал':'Не сдал'}</td></tr>`).join('')}</tbody></table>${res.length?'':'<div class="empty context-empty"><strong>Пока нет ответов</strong><span>Здесь появятся результаты учеников после прохождения задания.</span></div>'}</div>`:`<div class="metric-row"><div class="metric"><strong>${data.variants.length}</strong><small>Варианты</small></div><div class="metric"><strong>${res.length}</strong><small>Прошли задание</small></div><div class="metric"><strong>${passed}</strong><small>Сдали</small></div><div class="metric"><strong>${res.length-passed}</strong><small>Не сдали</small></div></div>${res.length?`<div class="stat-breakdown"><h3>Результаты прохождения</h3><div class="stat-bar"><span style="width:${100*passed/res.length}%"></span></div><div>Сдали: ${passed} · Не сдали: ${res.length-passed}</div></div>`:'<div class="empty">Статистика появится после прохождения задания.</div>'}<p class="demo-muted">Демонстрационные данные, без подключения к LMS.</p>`}</div>`
 }
-function notifyFrame(){if(window.parent!==window)window.parent.postMessage({type:'lms-demo-state',route:currentRoute(),state:{screen:screenName(),fill:demoFill,master:masterWidth,drawer:masterOpen?'open':'closed'}},location.origin)}
+function notifyFrame(){if(window.parent!==window)window.parent.postMessage({type:'lms-demo-state',route:currentRoute(),state:{screen:screenName(),fill:demoFill,master:masterWidth,drawer:masterOpen?'open':'closed',role:registry.state.role,registryTab:registry.state.tab}},location.origin)}
 function drawDots(){
  document.querySelectorAll('.demo-indicator').forEach(n=>n.remove());if(!dotsVisible)return;
  const scope=modal?document.querySelector('.modal'):cardOpen?taskHost:document.querySelector('.lms-home');if(!scope)return;
- let targets=[...scope.querySelectorAll(modal?'button[type=submit],.modal-header button,.field input,.field select':cardOpen?'[data-action="tab"],[data-action="closeCard"],[data-action="addMenu"],[data-action="navigate"],[data-action="openVariant"],[data-action="openMaster"],[data-action="threshold"],[data-action="save"],[data-action="publish"],[data-action="addQuestion"],[data-action="bank"],[data-action="widgets"],[data-action="toggleMaster"],[data-action="discussionAttach"],.discussion-send': '[data-action="openCard"],[data-action="toggleAccordion"]')].filter(e=>e.getBoundingClientRect().width>0).slice(0,24);
- let focus=modal?(scope.querySelector('input,textarea,select')||scope.querySelector('button')):cardOpen?scope.querySelector('[role="tab"][aria-selected="true"]'):scope.querySelector('[data-action="openCard"]');
+ let targets=[...scope.querySelectorAll(modal?'button[type=submit],.modal-header button,.field input,.field select':cardOpen?'[data-action="tab"],[data-action="closeCard"],[data-action="addMenu"],[data-action="navigate"],[data-action="openVariant"],[data-action="openMaster"],[data-action="threshold"],[data-action="save"],[data-action="publish"],[data-action="addQuestion"],[data-action="bank"],[data-action="widgets"],[data-action="toggleMaster"],[data-action="discussionAttach"],.discussion-send': '[data-action="openTasks"],[data-action="toggleAccordion"],[data-action="regOpenTemplate"],[data-action="regTab"],[data-action="regTeacher"]')].filter(e=>e.getBoundingClientRect().width>0).slice(0,24);
+ let focus=modal?(scope.querySelector('input,textarea,select')||scope.querySelector('button')):cardOpen?scope.querySelector('[role="tab"][aria-selected="true"]'):scope.querySelector(backgroundPage==='tasks'?'[role=tab][aria-selected=true]':'[data-action="openTasks"]');
  if(focus&&!targets.includes(focus))targets.unshift(focus);for(const el of targets){const host=el.matches('input,textarea,select')?el.parentElement:el;if(getComputedStyle(host).position==='static')host.style.position='relative';const dot=document.createElement('i');dot.className='demo-indicator'+(el===focus?' focus-dot':'');dot.setAttribute('aria-hidden','true');host.append(dot)}
 }
-function render(focusSearch=false){let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas')?.scrollTop||0;ensureHost();taskHost.innerHTML=`<div class="app-shell master-width-${masterWidth}">${header()}${rail()}<section class="workspace">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;taskHost.inert=!cardOpen;taskHost.setAttribute("aria-hidden",String(!cardOpen));if(firstRender){firstRender=false;requestAnimationFrame(()=>requestAnimationFrame(()=>taskHost.classList.toggle("is-open",cardOpen)))}else taskHost.classList.toggle("is-open",cardOpen);if(view==='editor'){const el=document.querySelector('.editor-canvas');if(el)el.scrollTop=scroll}document.querySelector('.accordion [data-action="openCard"]')?.classList.toggle('is-selected',cardOpen);renderSide();renderModal();renderPop();drawDots();notifyFrame();if(focusSearch){let inp=document.getElementById('search');if(inp){inp.focus();try{inp.setSelectionRange(caret??inp.value.length,caret??inp.value.length)}catch(e){}}}}
+function render(focusSearch=false){let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas')?.scrollTop||0;ensureHost();backgroundRender();taskHost.innerHTML=`<div class="app-shell master-width-${masterWidth}">${header()}${rail()}<section class="workspace ${view==='editor'&&tab==='main'?'is-constructor':''}">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;taskHost.inert=!cardOpen;taskHost.setAttribute("aria-hidden",String(!cardOpen));if(firstRender){firstRender=false;requestAnimationFrame(()=>requestAnimationFrame(()=>taskHost.classList.toggle("is-open",cardOpen)))}else taskHost.classList.toggle("is-open",cardOpen);if(view==='editor'){const el=document.querySelector('.editor-canvas');if(el)el.scrollTop=scroll}renderSide();renderModal();renderPop();drawDots();notifyFrame();if(focusSearch){let inp=document.getElementById('search');if(inp){inp.focus();try{inp.setSelectionRange(caret??inp.value.length,caret??inp.value.length)}catch(e){}}}}
 
 const formField=(label,name,value,type='text',extra='')=>`<div class="field"><label for="f-${name}">${esc(label)}</label><input id="f-${name}" name="${name}" value="${esc(value)}" type="${type}" ${extra}></div>`;
 const selectField=(label,name,items,value)=>`<div class="field"><label for="f-${name}">${esc(label)}</label><select id="f-${name}" name="${name}">${items.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
@@ -206,7 +236,7 @@ function renderModal(){document.querySelector('.modal-shade')?.remove();if(!moda
   else if(m.type==='widgets'){title='Добавить виджет';noForm=true;body=`<div class="modal-list"><button class="modal-choice" data-action="addQuestion">${ico('plus')} Вопрос</button><button class="modal-choice" data-action="bank">${ico('db')} Из банка</button><button class="modal-choice" data-action="addCustomWidget" data-id="text">${ico('text')} Текст</button><button class="modal-choice" data-action="addCustomWidget" data-id="image">${ico('image')} Изображение</button><button class="modal-choice" data-action="addCustomWidget" data-id="doc">${ico('doc')} Материалы</button></div>`;}
   else if(m.type==='customWidget'){title='Добавить виджет';body=formField('Название','title',m.kind==='image'?'Изображение':'Текст','text','required')+area('Содержимое','text','');submit='Добавить';}
   else if(m.type==='section'){title=m.rename?'Название раздела':'Добавить раздел';body=formField('Название','title',m.rename?getS().title:'Новый раздел','text','required');submit=m.rename?'Сохранить':'Добавить';}
-  else if(m.type==='settings'){title='Настройки задания';body=formField('Название','title',data.title,'text','required')+formField('Максимальный балл','max',data.max,'number','min="1" required')+formField('Порог сдачи','threshold',data.threshold,'number','min="0" required');}
+  else if(m.type==='settings'){title='Настройки задания';body=formField('Название','title',templateTitle||data.title,'text','required')+formField('Максимальный балл','max',data.max,'number','min="1" required')+formField('Порог сдачи','threshold',data.threshold,'number','min="0" required');}
   else if(m.type==='delete'){title='Удалить вопрос?';body=`<p>«${esc(getQ(m.id)?.title)}» будет удалён из банка и вариантов.</p>`;submit='Удалить';}
   else if(m.type==='publish'){title=data.published?'Снять с публикации?':'Опубликовать задание?';body=`<p>${data.published?'Задание вернётся в черновик.':'Проверены варианты и порог сдачи. Публикация изменит только демонстрационный статус.'}</p>`;submit=data.published?'Снять':'Опубликовать';}
   else if(m.type==='instruction'){title='Перед началом';body=area('Инструкция','text',getS().instruction||'Прочитайте вопросы и выберите верные ответы.');}
@@ -231,11 +261,28 @@ document.addEventListener('click',e=>{
   if(action!=='noop'&&action!=='answer'&&preview&&['editQuestion','instruction','material','widgets','sectionMenu'].includes(action))return;
   if(!['filterMenu','addMenu','questionMenu','editorMenu','sectionMenu','masterAddMenu'].includes(action)&&pop){pop=null;renderPop()}
   switch(action){
+    case 'regTab':registry.state.tab=id;registry.state.teacher=null;registry.state.search='';registry.state.filter='all';registry.state.due='all';goRegistry();return;
+    case 'regTeacher':registry.state.teacher=Number(id);registry.state.teacherStatus='all';registry.state.group='all';registry.state.filter='all';registry.state.search='';goRegistry();return;
+    case 'regBack':registry.state.teacher=null;if(registry.state.role!=='admin')registry.setRole('admin');registry.state.teacherStatus='all';registry.state.group='all';registry.state.filter='all';goRegistry();return;
+    case 'regToggle':registry.state.open.has(id)?registry.state.open.delete(id):registry.state.open.add(id);render();return;
+    case 'regSelect':registry.select(el.dataset.group,id);render();return;
+    case 'regExpand':registry.state.expanded.has(id)?registry.state.expanded.delete(id):registry.state.expanded.add(id);render();return;
+    case 'regGroup':registry.state.groupsClosed.has(id)?registry.state.groupsClosed.delete(id):registry.state.groupsClosed.add(id);render();return;
+    case 'regMoreGroups':registry.state.moreGroups=!registry.state.moreGroups;render();return;
+    case 'regOpenTemplate':openRegistryTemplate(id);return;
+    case 'regRoleMenu':showPop(el,Object.entries(registry.roleTitles).map(([v,l])=>({label:l,action:'regRole',id:v,mark:registry.state.role===v})));return;
+    case 'regRole':registry.setRole(id);goRegistry();return;
+    case 'regFilterMenu':showPop(el,[{label:'Все',action:'regFilter',id:'all',mark:registry.state.filter==='all'},{label:'Просроченные',action:'regFilter',id:'overdue'},{label:'На проверке',action:'regFilter',id:'review'},{label:'Выдано',action:'regFilter',id:'issued'}]);return;
+    case 'regFilter':registry.state.filter=id;registry.state.syntheticFilter=false;render();return;
+    case 'regSettings':showPop(el,[{label:'Сменить роль',action:'regRoleMenu'},{label:'Сбросить отборы',action:'regReset'}]);return;
+    case 'regReset':registry.state.course='all';registry.state.filter='all';registry.state.search='';registry.state.due='all';render();return;
+    case 'regShare':{const url=window.parent!==window?window.parent.location.href:location.href;navigator.clipboard?.writeText(url).then(()=>toast('Ссылка скопирована')).catch(()=>toast(url));return}
+    case 'regInfo':toast(id+' — демонстрационная команда');return;
     case 'noop': return;
     case 'navigate':navigate(id);return;
     case 'openVariant':navigate('editor',id);return;
-    case 'closeCard': navigate('home');return;
-    case 'openCard': if(!cardOpen)navigate('questions');return;
+    case 'closeCard':closeTaskCard();return;
+    case 'openTasks':goRegistry();return;
     case 'homeFeedback': toast('Раздел «'+id+'» — демонстрация главной страницы');return;
     case 'toggleAccordion':homeCollapsed=!homeCollapsed;document.querySelector('.lms-home').classList.toggle('is-compact',homeCollapsed);document.querySelector('#lms-sidebar').classList.toggle('sidebar--compact',homeCollapsed);drawDots();return;
     case 'discussionParticipants':feedParticipants=!feedParticipants;render();return;
@@ -294,9 +341,9 @@ document.addEventListener('click',e=>{
     case 'closeModal':case 'dismissModal':modal=null;renderModal();return;
   }
 });
-document.addEventListener('input',e=>{if(e.target.id==='discussion-message'){const b=document.querySelector('.discussion-send');if(b)b.disabled=!e.target.value.trim()&&!attachmentName;}if(e.target.id==='search'){searchText=e.target.value;const detail=document.querySelector('.root-layout .detail');if(detail)detail.innerHTML=view==='comparison'?comparisonView():questionsView()}});
+document.addEventListener('input',e=>{if(e.target.id==='reg-search'){registry.state.search=e.target.value;registry.state.syntheticSearch=false;const current=screenFill[registry.screen()];if(current==='emptySearch'||current==='emptyFilter'){screenFill[registry.screen()]='typical';demoFill='typical'}backgroundRender();notifyFrame();return}if(e.target.id==='discussion-message'){const b=document.querySelector('.discussion-send');if(b)b.disabled=!e.target.value.trim()&&!attachmentName;}if(e.target.id==='search'){searchText=e.target.value;const detail=document.querySelector('.root-layout .detail');if(detail)detail.innerHTML=view==='comparison'?comparisonView():questionsView()}});
 document.addEventListener('change',e=>{if(e.target.id==='discussion-file'){attachmentName=e.target.files?.[0]?.name||'';const label=document.querySelector('.attachment-name');if(label)label.textContent=attachmentName;const b=document.querySelector('.discussion-send');if(b)b.disabled=!attachmentName&&!document.querySelector('#discussion-message')?.value.trim();return}if(e.target.matches('[data-check-id]')){const id=Number(e.target.dataset.checkId);e.target.checked?checked.add(id):checked.delete(id);render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modal){modal=null;renderModal()}else if(pop){pop=null;renderPop()}else if(panel){panel=null;renderSide()}else if(masterOpen){masterOpen=false;render()}else if(preview){preview=false;render()}else if(cardOpen){navigate('home')}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();persist();toast('Изменения сохранены')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modal){modal=null;renderModal()}else if(pop){pop=null;renderPop()}else if(panel){panel=null;renderSide()}else if(masterOpen){masterOpen=false;render()}else if(preview){preview=false;render()}else if(cardOpen){closeTaskCard()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();persist();toast('Изменения сохранены')}});
 document.addEventListener('submit',e=>{
  if(e.target.id==='discussion-form'){e.preventDefault();const f=new FormData(e.target);const msg=String(f.get('message')||'').trim()+(attachmentName?' · '+attachmentName:'');if(!msg.trim())return;if(tab==='chat'){change(()=>data.comments.push(msg),'Добавлено сообщение')}else{change(()=>log(msg));}attachmentName='';render();return}
 
@@ -307,7 +354,7 @@ document.addEventListener('submit',e=>{
   else if(m.type==='variant'){const id=nextId(data.variants),title=String(f.get('title')).trim()||`Вариант ${id}`;let ids=[];if(m.generated){let available=data.questions.map(q=>q.id);for(let i=available.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[available[i],available[j]]=[available[j],available[i]]}ids=available.slice(0,Number(f.get('count')))}change(()=>data.variants.push({id,title,method:m.generated?'auto':'manual',sections:sections(ids)}),`Создан ${title}`);modal=null;navigate('editor',id);toast('Вариант создан');return}
   else if(m.type==='customWidget'){change(()=>getS().extras.push({type:m.kind,title:String(f.get('title')).trim(),text:String(f.get('text'))}),'Добавлен виджет');message='Виджет добавлен'}
   else if(m.type==='section'){const name=String(f.get('title')).trim();if(!name)return;change(()=>{if(m.rename)getS().title=name;else{const id='section-'+Date.now();getV().sections.splice(Math.max(1,getV().sections.length-2),0,{id,title:name,kind:'custom',questions:[],extras:[]});sectionId=id;widgetId=null;expanded.add(id)}},'Изменено содержание');message='Раздел сохранён'}
-  else if(m.type==='settings'){let max=Number(f.get('max')),threshold=Number(f.get('threshold'));if(threshold>max){toast('Порог не может быть больше максимального балла');return}change(()=>{data.title=String(f.get('title')).trim();data.max=max;data.threshold=threshold},'Изменены настройки задания')}
+  else if(m.type==='settings'){let max=Number(f.get('max')),threshold=Number(f.get('threshold'));if(threshold>max){toast('Порог не может быть больше максимального балла');return}change(()=>{data.title=String(f.get('title')).trim();templateTitle=null;data.max=max;data.threshold=threshold},'Изменены настройки задания')}
   else if(m.type==='delete'){change(()=>removeQ(m.id),'Удалён вопрос');message='Вопрос удалён'}
   else if(m.type==='publish'){change(()=>data.published=!data.published,data.published?'Снята публикация':'Задание опубликовано');message=data.published?'Задание опубликовано (демо)':'Задание снято с публикации'}
   else if(m.type==='instruction'){change(()=>getS().instruction=String(f.get('text')),'Изменена инструкция')}
@@ -320,10 +367,16 @@ window.addEventListener('message',e=>{
  if(action==='fill'){modal=null;pop=null;panel=null;applyFill(screenName(),value);render()}
  else if(action==='entry'){
    if(value==='home'){navigate('home');return}
+   if(value.startsWith('registry')){
+      if(value==='registryTeacher'){registry.setRole('admin');registry.state.teacher=1}
+      else if(value==='registryStudent'){registry.setRole('student')}
+      else {registry.state.role='admin';registry.state.teacher=null;registry.state.tab={registryProcessing:'processing',registryStats:'statistics',registryList:'list'}[value]||'processing';registry.state.search='';registry.state.filter='all'}
+      goRegistry();return
+   }
    if(value==='questions'||value==='comparison'){navigate(value);return}
    if(value==='editor'){restoreTypical();const v=data.variants[0];if(v)navigate('editor',v.id);else{navigate('questions');toast('Сначала создайте вариант')}return}
    setCardTab(value)
- }else if(action==='master'){masterWidth=value;render()}
+ }else if(action==='role'){registry.setRole(value);goRegistry()}else if(action==='master'){masterWidth=value;render()}
  else if(action==='drawer'){if(view==='editor'&&tab==='main'){masterOpen=value==='open';render()}}
  else if(action==='dots'){dotsVisible=!!value;drawDots()}
  else if(action==='route'&&typeof value==='string'){location.hash=value}

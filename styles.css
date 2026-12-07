@@ -272,3 +272,51 @@
 /* UI Kit allows SVG as an icon in accordion; preserve the supplied outline shape. */
 .accordion__icon svg{fill:none;stroke:currentColor;stroke-width:1.3}
 .approval-panel [hidden],.discussion-compose [hidden]{display:none!important}
+
+/* v1.22 — contract rules C015/C013/C017 take priority over generic UI Kit appearance.
+   The supplied screenshot 1 defines light grey chrome; screenshot 6 defines the constructor boundary. */
+:root{--card-shell:#F8F8F8;--constructor-shell:var(--components-constructor-constructor_background-color);--card-rail-width:52px;--card-command-icon:24px;--card-save-size:32px;--card-add-width:40px;--card-add-height:26px}
+.task-panel{background:var(--card-shell);--task-width:min(1495px,calc(100vw - 72px))}
+.task-panel .app-shell{background:var(--card-shell);--rail:var(--card-rail-width);--header:80px;--toolbar:42px}
+.task-panel .app-header,.task-panel .right-rail,.task-panel .workspace{background:var(--card-shell)}
+.task-panel .workspace.is-constructor,.task-panel .workspace.is-constructor .editor-toolbar,.task-panel .workspace.is-constructor .editor-main{background:var(--constructor-shell)}
+.task-panel .app-header{padding-left:16px;padding-right:12px}
+.task-panel .header-top{height:38px}
+.task-panel .task-tabs{height:42px;min-height:42px}
+.task-panel .task-tabs .tabs__item--main{font-weight:600;color:#000;max-width:65%;font-size:20px;line-height:1.2}
+.task-panel .task-tabs .tabs__item--main.is-selected::after{width:42px;height:3px;background:#CC3D00}
+.task-panel .task-tabs .tabs__item:not(.tabs__item--main):not(.is-selected){color:#313E78}
+.task-panel .task-tabs .tabs__icon{color:#8991A9}
+.task-panel .task-tabs .tabs__icon svg{width:24px;height:24px;stroke-width:1.45}
+.task-panel .btn-save{width:var(--card-save-size);height:var(--card-save-size);background:#12A12C;border:none;box-shadow:none;border-radius:50%}
+.task-panel .btn-save svg{stroke:#fff;stroke-width:2.2;width:18px;height:18px}
+.task-panel .publish{height:26px;border:1px solid var(--border-primary_border-color);border-radius:16px;background:#fff;gap:8px;padding:0 0 0 12px;font-size:14px;font-weight:400}
+.task-panel .publish .confirm-arrow{height:24px;width:24px;background:#f6733c;color:white}
+.task-panel .publish .confirm-arrow svg{width:17px;height:17px;stroke-width:1.5}
+.task-panel .publish.is-published .confirm-arrow{background:#12A12C}
+.task-panel .primary-add{width:var(--card-add-width);height:var(--card-add-height);border-radius:14px;background:#0085F2}
+.task-panel .primary-add svg{width:20px;height:20px;stroke:#fff}
+.task-panel .workspace-toolbar{padding-top:8px;padding-bottom:8px}
+.task-panel .right-rail{width:var(--card-rail-width);padding:4px 0 12px;gap:6px}
+.task-panel .right-rail .icon-button{width:40px;height:40px;color:#656C87;justify-self:center}
+.task-panel .right-rail .icon-button svg{width:var(--card-command-icon);height:var(--card-command-icon);stroke-width:1.4}
+.task-panel .right-rail .close-top{margin-bottom:4px;height:40px}
+.task-panel .right-rail .close-top svg{width:20px;height:20px}
+.task-panel .right-rail .create-question{color:var(--background-contrast-primary_color)}
+.task-panel .right-rail .help{margin-top:auto;background:#EEEBFF;border:1px solid #D4CCFF;color:#5A49AB;width:32px;height:32px;font-size:22px}
+.task-panel .root-layout .master .ml__count{color:#8991A9;font-weight:400}
+.task-panel .root-layout .master .ml__icon{color:#8991A9}
+.task-panel .root-layout .master .variant-list{margin-top:4px;padding-top:4px;border-top:1px solid var(--extra-separator_color)}
+.task-panel .root-layout .master-actions{border-top:1px solid var(--extra-separator_color);padding-top:8px;margin-top:8px}
+.task-panel .editor-toolbar .editor-tool-left{left:clamp(170px,26cqw,330px)}
+.task-panel .editor-toolbar .icon-button{width:40px;height:34px}
+.task-panel .editor-toolbar .icon-button svg{width:24px;height:24px;color:#8991A9}
+.task-panel .editor-toolbar .segmented .icon-button.is-active{background:#fff}
+.task-panel .editor-toolbar .more-editor{border-radius:8px}
+.task-panel .editor-canvas{padding-right:40px;padding-left:90px}
+.task-panel .section-card{max-width:1020px;background:#fff}
+.task-panel .mini-master{width:58px}
+@media(max-width:1100px){.task-panel .editor-canvas{padding-left:64px;padding-right:18px}.task-panel .mini-master{width:52px}.task-panel .task-tabs .tabs__item--main{font-size:18px;max-width:60%}}
+@media(max-width:760px){.task-panel{--task-width:100vw}.task-panel .app-shell{--rail:44px;--header:82px}.task-panel .right-rail{width:44px}.task-panel .right-rail .icon-button{width:36px;height:36px}.task-panel .task-tabs .tabs__item--main{font-size:14px;max-width:40%}.task-panel .editor-toolbar .icon-button{width:27px;height:28px}.task-panel .editor-canvas{padding-left:32px;padding-right:6px}.task-panel .mini-master{width:28px}}
+
+.task-panel .task-variant-caption{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}.task-panel .task-variant-caption>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.task-panel .task-variant-caption .ml__icon{flex:none;margin:0;align-self:center}
