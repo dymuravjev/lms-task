@@ -26,11 +26,11 @@ const seedQuestions=[
 const clone=x=>JSON.parse(JSON.stringify(x));
 const sections=ids=>[{id:'welcome',title:'Приветствие',kind:'welcome',questions:[],extras:[]},{id:'grammar',title:'Грамматика',kind:'grammar',questions:ids.filter(x=>x!==6),extras:[]},{id:'written',title:'Письменная часть',kind:'written',questions:ids.filter(x=>x===6),extras:[]},{id:'passed',title:'Итог: Сдал',kind:'passed',questions:[],extras:[]},{id:'failed',title:'Итог: Не сдал',kind:'failed',questions:[],extras:[]}];
 const initial=()=>({title:'Онлайн тест на уровень английского языка',threshold:10,max:38,questions:clone(seedQuestions),variants:[{id:1,title:'Вариант 1',method:'manual',sections:sections([1,2,6])},{id:2,title:'Вариант 2',method:'manual',sections:sections([3,4,5])},{id:3,title:'Вариант 3',method:'auto',sections:sections([1,4])},{id:4,title:'Вариант 4',method:'auto',sections:sections([2])}],published:false,comments:[],log:[]});
-const STORE='lms-task/prototype/v1';
+const STORE='lms-task/prototype/v1';let templateKey='test';const modelKey=()=>templateKey==='test'?STORE:STORE+'/'+templateKey;
 let data=initial();try{const saved=JSON.parse(localStorage.getItem(STORE));if(saved&&Array.isArray(saved.questions)&&Array.isArray(saved.variants))data=saved}catch(e){}
 let view='questions',variantId=1,sectionId='grammar',widgetId=1,selectedQ=2,masterOpen=false,expanded=new Set(['grammar','written']),device='desktop',preview=false,answerSelection={},searchText='',filter='all',tab='main',panel=null,modal=null,pop=null,bulk=false,checked=new Set(),undoStack=[],redoStack=[],toastTimer;
 const app=document.getElementById('app');
-const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify(demoFill==='typical'?data:typicalData))}catch(e){}};
+const persist=()=>{try{localStorage.setItem(modelKey(),JSON.stringify(demoFill==='typical'?data:typicalData))}catch(e){}};
 const log=message=>data.log.unshift({message,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
 function change(fn,message){undoStack.push(clone(data));if(undoStack.length>40)undoStack.shift();redoStack=[];fn();if(message)log(message);persist()}
 function toast(message){let el=document.getElementById('toast');el.textContent=message;el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),2300)}
@@ -67,8 +67,8 @@ const homeNav=[
   ['calendar','Календарь',true],['student','Профиль'],['gear','Настройки']
 ];
 const accordionGlyphs={books:'e913',building:'e93f',courses:"e959",tasks:"e943",inbox:"e903",people:"e938",student:"e962",sales:"e931",money:"e936",catalog:"e945",contacts:"e928",meetings:"e979",gear:"e92d"};
-const registryHomeNav=[['courses','Курсы'],['calendar','Занятия'],['tasks','Задания'],['inbox','Согласования'],['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['student','Клиенты'],['money','Деньги'],['catalog','Каталог'],['documents','Диск'],['books','База знаний'],['contacts','Контакты'],['meetings','Встречи'],['building','Помещения'],['calendar','Календарь',true],['student','Профиль'],['gear','Настройки']];
-const homeNavItem=([icon,label,extra])=>`<button class="accordion__item" aria-label="${esc(label)}" ${label==='Задания'?'data-action="openTasks" title="Открыть раздел Задания"':'data-action="homeFeedback" data-id="'+esc(label)+'"'}><span class="accordion__icon" aria-hidden="true">${accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon)}</span><span class="accordion__title">${label}</span>${extra===true?'<small class="accordion__extra">›</small>':extra?`<small class="accordion__extra">${extra}</small>`:''}</button>`;
+const registryHomeNav=[['courses','Курсы'],['calendar','Занятия'],['tasks','Задания'],['inbox','Согласования'],['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['student','Клиенты'],['money','Деньги'],['catalog','Каталог'],['documents','Диск'],['books','База знаний'],['contacts','Контакты'],['meetings','Встречи'],['building','Помещения'],['calendar','Календарь',true],['profile','Профиль'],['gear','Настройки']];
+const homeNavItem=([icon,label,extra])=>`<button class="accordion__item" aria-label="${esc(label)}" ${label==='Задания'?'data-action="openTasks" title="Открыть раздел Задания"':'data-action="homeFeedback" data-id="'+esc(label)+'"'}><span class="accordion__icon" aria-hidden="true">${icon==='profile'&&window.RegistryAssets?.profile?'<img class="reg-account-avatar" src="'+window.RegistryAssets.profile+'" alt="">':accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon)}</span><span class="accordion__title">${label}</span>${extra===true?'<small class="accordion__extra">›</small>':extra?`<small class="accordion__extra">${extra}</small>`:''}</button>`;
 function homeAccordion(items){return items.map(homeNavItem).join('')}
 function homePage(){
  const weekdays=['пн','вт','ср','чт','пт','сб','вс'];
@@ -145,7 +145,7 @@ function readRoute(){
  const hash=location.hash;
  if(!hash||hash==='#home'||hash.startsWith('#tasks')){
    cardOpen=false;templateTitle=null;view='questions';tab='main'; backgroundPage=hash==='#home'?'home':'tasks';
-   if(backgroundPage==='tasks')registry.read(hash||'#tasks/processing');
+   if(backgroundPage==='tasks')registry.read(hash||'#tasks/school');
    applyFill(screenName(),screenFill[screenName()]||'typical');return
  }
  cardOpen=true;const m=hash.match(/^#variant\/(\d+)$/);
@@ -159,13 +159,15 @@ function goRegistry(){
 }
 function closeTaskCard(){if(backgroundPage==='tasks')goRegistry();else navigate('home')}
 function openRegistryTemplate(id){
- const t=registry.getTemplate(id);templateTitle=t.id==='test'?null:t.title;backgroundPage='tasks';navigate('questions')
+ const t=registry.getTemplate(id);restoreTypical();persist();templateKey=t.id;let next=t.draft?{...initial(),title:t.title,threshold:0,max:t.points,variants:[],questions:[]}:t.id==='test'?initial():{...initial(),title:t.title,max:t.points,threshold:Math.min(10,t.points)};
+ try{const saved=JSON.parse(localStorage.getItem(modelKey()));if(saved&&Array.isArray(saved.questions)&&Array.isArray(saved.variants))next=saved}catch{}
+ data=next;typicalData=data;undoStack=[];redoStack=[];typicalUndo=undoStack;typicalRedo=redoStack;templateTitle=null;demoFill='typical';screenFill.questions='typical';screenFill.comparison='typical';screenFill.editor='typical';selectedQ=2;activeScreen='questions';backgroundPage='tasks';navigate('questions')
 }
 function backgroundRender(){
  const home=document.querySelector('.lms-home');const pane=document.getElementById('registry-pane');if(!home||!pane)return;
  home.classList.toggle('is-registry',backgroundPage==='tasks');
  const accordion=home.querySelector('.accordion');if(accordion.dataset.context!==backgroundPage){accordion.innerHTML=homeAccordion(backgroundPage==='tasks'?registryHomeNav:homeNav);accordion.dataset.context=backgroundPage}const regNav=home.querySelector('[data-action="openTasks"]');regNav?.classList.toggle('is-selected',backgroundPage==='tasks');
- if(backgroundPage==='tasks'){const detail=pane.querySelector('.reg-detail'),master=pane.querySelector('.reg-master'),query=document.activeElement?.id==='reg-search',caret=query?document.activeElement.selectionStart:null,ds=detail?.scrollTop||0,ms=master?.scrollTop||0;pane.innerHTML=registry.draw(screenFill[registry.screen()]||'typical');pane.querySelector('.reg-detail').scrollTop=ds;pane.querySelector('.reg-master').scrollTop=ms;if(query){let input=pane.querySelector('#reg-search');input.focus();input.setSelectionRange(caret,caret)}}
+ if(backgroundPage==='tasks'){const detail=pane.querySelector('.reg-detail'),master=pane.querySelector('.reg-master'),query=document.activeElement?.id==='reg-search',caret=query?document.activeElement.selectionStart:null,ds=detail?.scrollTop||0,ms=master?.scrollTop||0;pane.innerHTML=registry.draw(screenFill[registry.screen()]||'typical');pane.querySelector('.reg-detail').scrollTop=ds;if(pane.querySelector('.reg-master'))pane.querySelector('.reg-master').scrollTop=ms;if(query){let input=pane.querySelector('#reg-search');input?.focus();input?.setSelectionRange(caret,caret)}}
 }
 function navigate(target,id){
  if(target==='editor'&&demoFill!=='typical'&&!typicalData.variants.some(v=>v.id===Number(id))&&data.variants.some(v=>v.id===Number(id))){
@@ -216,7 +218,8 @@ function secondary(){
 }
 function notifyFrame(){if(window.parent!==window)window.parent.postMessage({type:'lms-demo-state',route:currentRoute(),state:{screen:screenName(),fill:demoFill,master:masterWidth,drawer:masterOpen?'open':'closed',role:registry.state.role,registryTab:registry.state.tab}},location.origin)}
 function drawDots(){
- document.querySelectorAll('.demo-indicator').forEach(n=>n.remove());if(!dotsVisible)return;
+ document.querySelectorAll('.demo-indicator').forEach(n=>n.remove());document.querySelector('.registry-shell')?.classList.remove('reg-dots');if(!dotsVisible)return;
+ if(!cardOpen&&backgroundPage==='tasks'&&!modal){document.querySelector('.registry-shell')?.classList.toggle('reg-dots',dotsVisible);return}
  const scope=modal?document.querySelector('.modal'):cardOpen?taskHost:document.querySelector('.lms-home');if(!scope)return;
  let targets=[...scope.querySelectorAll(modal?'button[type=submit],.modal-header button,.field input,.field select':cardOpen?'[data-action="tab"],[data-action="closeCard"],[data-action="addMenu"],[data-action="navigate"],[data-action="openVariant"],[data-action="openMaster"],[data-action="threshold"],[data-action="save"],[data-action="publish"],[data-action="addQuestion"],[data-action="bank"],[data-action="widgets"],[data-action="toggleMaster"],[data-action="discussionAttach"],.discussion-send': '[data-action="openTasks"],[data-action="toggleAccordion"],[data-action="regOpenTemplate"],[data-action="regTab"],[data-action="regTeacher"]')].filter(e=>e.getBoundingClientRect().width>0).slice(0,24);
  let focus=modal?(scope.querySelector('input,textarea,select')||scope.querySelector('button')):cardOpen?scope.querySelector('[role="tab"][aria-selected="true"]'):scope.querySelector(backgroundPage==='tasks'?'[role=tab][aria-selected=true]':'[data-action="openTasks"]');
@@ -236,6 +239,8 @@ function renderModal(){document.querySelector('.modal-shade')?.remove();if(!moda
   else if(m.type==='widgets'){title='Добавить виджет';noForm=true;body=`<div class="modal-list"><button class="modal-choice" data-action="addQuestion">${ico('plus')} Вопрос</button><button class="modal-choice" data-action="bank">${ico('db')} Из банка</button><button class="modal-choice" data-action="addCustomWidget" data-id="text">${ico('text')} Текст</button><button class="modal-choice" data-action="addCustomWidget" data-id="image">${ico('image')} Изображение</button><button class="modal-choice" data-action="addCustomWidget" data-id="doc">${ico('doc')} Материалы</button></div>`;}
   else if(m.type==='customWidget'){title='Добавить виджет';body=formField('Название','title',m.kind==='image'?'Изображение':'Текст','text','required')+area('Содержимое','text','');submit='Добавить';}
   else if(m.type==='section'){title=m.rename?'Название раздела':'Добавить раздел';body=formField('Название','title',m.rename?getS().title:'Новый раздел','text','required');submit=m.rename?'Сохранить':'Добавить';}
+  else if(m.type==='registryFolder'){title='Создать папку';body=formField('Название','title','','text','required');submit='Создать'}
+  else if(m.type==='registryIssued'){const a=m.issued;title=a.title;body='<div class="reg-issued-summary"><strong>'+esc(a.name)+'</strong><div>Курс: '+esc(a.courseName)+'</div><div>Вариант '+a.variant+'</div><div>Срок: '+esc(a.due||'—')+'</div><div>'+({issued:'Выполнение',review:'На проверке',accepted:'Принято',rejected:'Не принято',revision:'Доработка'}[a.kind]||'')+'</div></div>';noForm=true}
   else if(m.type==='settings'){title='Настройки задания';body=formField('Название','title',templateTitle||data.title,'text','required')+formField('Максимальный балл','max',data.max,'number','min="1" required')+formField('Порог сдачи','threshold',data.threshold,'number','min="0" required');}
   else if(m.type==='delete'){title='Удалить вопрос?';body=`<p>«${esc(getQ(m.id)?.title)}» будет удалён из банка и вариантов.</p>`;submit='Удалить';}
   else if(m.type==='publish'){title=data.published?'Снять с публикации?':'Опубликовать задание?';body=`<p>${data.published?'Задание вернётся в черновик.':'Проверены варианты и порог сдачи. Публикация изменит только демонстрационный статус.'}</p>`;submit=data.published?'Снять':'Опубликовать';}
@@ -261,21 +266,29 @@ document.addEventListener('click',e=>{
   if(action!=='noop'&&action!=='answer'&&preview&&['editQuestion','instruction','material','widgets','sectionMenu'].includes(action))return;
   if(!['filterMenu','addMenu','questionMenu','editorMenu','sectionMenu','masterAddMenu'].includes(action)&&pop){pop=null;renderPop()}
   switch(action){
-    case 'regTab':registry.state.tab=id;registry.state.teacher=null;registry.state.search='';registry.state.filter='all';registry.state.due='all';goRegistry();return;
-    case 'regTeacher':registry.state.teacher=Number(id);registry.state.teacherStatus='all';registry.state.group='all';registry.state.filter='all';registry.state.search='';goRegistry();return;
-    case 'regBack':registry.state.teacher=null;if(registry.state.role!=='admin')registry.setRole('admin');registry.state.teacherStatus='all';registry.state.group='all';registry.state.filter='all';goRegistry();return;
+    case 'regTab':registry.setTab(id);goRegistry();return;
+    case 'regTeacher':registry.clearFilters();registry.state.teacher=id;registry.state.tab='school';goRegistry();return;
+    case 'regBack':registry.clearFilters();goRegistry();return;
     case 'regToggle':registry.state.open.has(id)?registry.state.open.delete(id):registry.state.open.add(id);render();return;
-    case 'regSelect':registry.select(el.dataset.group,id);render();return;
-    case 'regExpand':registry.state.expanded.has(id)?registry.state.expanded.delete(id):registry.state.expanded.add(id);render();return;
-    case 'regGroup':registry.state.groupsClosed.has(id)?registry.state.groupsClosed.delete(id):registry.state.groupsClosed.add(id);render();return;
+    case 'regSelect':if(el.dataset.group==='teacher'&&registry.state.teacherFilter===id){registry.clearFilters();registry.state.teacher=id;goRegistry();return}registry.select(el.dataset.group,id);render();return;
+    case 'regClassify':registry.state.classify=id;registry.state.course='all';render();return;
+    case 'regShowDue':registry.state.showDue=!registry.state.showDue;render();return;
+    case 'regStatGroup':if(registry.state.statsLevel==='root'){registry.state.statsLevel=id;registry.state.statsClosed.clear()}else registry.state.statsClosed.has(id)?registry.state.statsClosed.delete(id):registry.state.statsClosed.add(id);render();return;
+    case 'regStatsBack':registry.state.statsLevel=registry.state.statsLevel==='root'?'english':'root';render();return;
+    case 'regStudentLayout':registry.state.studentLayout=registry.state.studentLayout==='status'?'course':'status';registry.state.course='all';render();return;
+    case 'regCreate':{const t=registry.newTemplate();screenFill.registryCatalog='typical';openRegistryTemplate(t.id);return}
+    case 'regFolder':showModal('registryFolder');return;
+    case 'regOpenIssued':showModal('registryIssued',{issued:registry.getIssued(id)});return;
+    
+    
     case 'regMoreGroups':registry.state.moreGroups=!registry.state.moreGroups;render();return;
     case 'regOpenTemplate':openRegistryTemplate(id);return;
     case 'regRoleMenu':showPop(el,Object.entries(registry.roleTitles).map(([v,l])=>({label:l,action:'regRole',id:v,mark:registry.state.role===v})));return;
-    case 'regRole':registry.setRole(id);goRegistry();return;
-    case 'regFilterMenu':showPop(el,[{label:'Все',action:'regFilter',id:'all',mark:registry.state.filter==='all'},{label:'Просроченные',action:'regFilter',id:'overdue'},{label:'На проверке',action:'regFilter',id:'review'},{label:'Выдано',action:'regFilter',id:'issued'}]);return;
+    case 'regRole':registry.setRole(id);screenFill[registry.screen()]='typical';goRegistry();return;
+    case 'regFilterMenu':{const tab=registry.state.tab,options=tab==='catalog'?[['all','Все'],['topic2','Тесты и опросы'],['topic4','Контрольные работы'],['topic9','Практические задания'],['topic0','Английский язык']]:tab==='statistics'?[['all','Все'],['overdue','Просроченные'],['review','На проверке']]:[['all','Все'],['overdue','Просроченные'],['review','На проверке'],['issued','Выполнение'],['completed','Завершенные']];showPop(el,[...options.map(([id,label])=>({label,action:'regFilter',id,mark:registry.state.filter===id})),...(registry.state.role==='student'?[{label:'Переключить мастер: курсы / статусы',action:'regStudentLayout'}]:[])]);return;}
     case 'regFilter':registry.state.filter=id;registry.state.syntheticFilter=false;render();return;
     case 'regSettings':showPop(el,[{label:'Сменить роль',action:'regRoleMenu'},{label:'Сбросить отборы',action:'regReset'}]);return;
-    case 'regReset':registry.state.course='all';registry.state.filter='all';registry.state.search='';registry.state.due='all';render();return;
+    case 'regReset':registry.clearFilters();render();return;
     case 'regShare':{const url=window.parent!==window?window.parent.location.href:location.href;navigator.clipboard?.writeText(url).then(()=>toast('Ссылка скопирована')).catch(()=>toast(url));return}
     case 'regInfo':toast(id+' — демонстрационная команда');return;
     case 'noop': return;
@@ -354,7 +367,8 @@ document.addEventListener('submit',e=>{
   else if(m.type==='variant'){const id=nextId(data.variants),title=String(f.get('title')).trim()||`Вариант ${id}`;let ids=[];if(m.generated){let available=data.questions.map(q=>q.id);for(let i=available.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[available[i],available[j]]=[available[j],available[i]]}ids=available.slice(0,Number(f.get('count')))}change(()=>data.variants.push({id,title,method:m.generated?'auto':'manual',sections:sections(ids)}),`Создан ${title}`);modal=null;navigate('editor',id);toast('Вариант создан');return}
   else if(m.type==='customWidget'){change(()=>getS().extras.push({type:m.kind,title:String(f.get('title')).trim(),text:String(f.get('text'))}),'Добавлен виджет');message='Виджет добавлен'}
   else if(m.type==='section'){const name=String(f.get('title')).trim();if(!name)return;change(()=>{if(m.rename)getS().title=name;else{const id='section-'+Date.now();getV().sections.splice(Math.max(1,getV().sections.length-2),0,{id,title:name,kind:'custom',questions:[],extras:[]});sectionId=id;widgetId=null;expanded.add(id)}},'Изменено содержание');message='Раздел сохранён'}
-  else if(m.type==='settings'){let max=Number(f.get('max')),threshold=Number(f.get('threshold'));if(threshold>max){toast('Порог не может быть больше максимального балла');return}change(()=>{data.title=String(f.get('title')).trim();templateTitle=null;data.max=max;data.threshold=threshold},'Изменены настройки задания')}
+  else if(m.type==='registryFolder'){registry.createFolder(String(f.get('title')).trim());message='Папка создана'}
+  else if(m.type==='settings'){let max=Number(f.get('max')),threshold=Number(f.get('threshold'));if(threshold>max){toast('Порог не может быть больше максимального балла');return}change(()=>{data.title=String(f.get('title')).trim();templateTitle=null;data.max=max;data.threshold=threshold},'Изменены настройки задания');if(templateKey!=='test')registry.updateTemplate(templateKey,data.title,data.max)}
   else if(m.type==='delete'){change(()=>removeQ(m.id),'Удалён вопрос');message='Вопрос удалён'}
   else if(m.type==='publish'){change(()=>data.published=!data.published,data.published?'Снята публикация':'Задание опубликовано');message=data.published?'Задание опубликовано (демо)':'Задание снято с публикации'}
   else if(m.type==='instruction'){change(()=>getS().instruction=String(f.get('text')),'Изменена инструкция')}
@@ -368,15 +382,15 @@ window.addEventListener('message',e=>{
  else if(action==='entry'){
    if(value==='home'){navigate('home');return}
    if(value.startsWith('registry')){
-      if(value==='registryTeacher'){registry.setRole('admin');registry.state.teacher=1}
+      if(value==='registryTeacher'){registry.setRole('admin');registry.state.teacher='abram'}
       else if(value==='registryStudent'){registry.setRole('student')}
-      else {registry.state.role='admin';registry.state.teacher=null;registry.state.tab={registryProcessing:'processing',registryStats:'statistics',registryList:'list'}[value]||'processing';registry.state.search='';registry.state.filter='all'}
+      else {const dest={registrySchool:'school',registryStats:'statistics',registryCatalog:'catalog',registryLearn:'learn',registryProcessing:'school',registryList:'catalog'}[value]||'school';if(!registry.permitted[registry.state.role].includes(dest))registry.setRole('admin');registry.setTab(dest)}
       goRegistry();return
    }
    if(value==='questions'||value==='comparison'){navigate(value);return}
    if(value==='editor'){restoreTypical();const v=data.variants[0];if(v)navigate('editor',v.id);else{navigate('questions');toast('Сначала создайте вариант')}return}
    setCardTab(value)
- }else if(action==='role'){registry.setRole(value);goRegistry()}else if(action==='master'){masterWidth=value;render()}
+ }else if(action==='role'){registry.setRole(value);screenFill[registry.screen()]='typical';goRegistry()}else if(action==='master'){masterWidth=value;render()}
  else if(action==='drawer'){if(view==='editor'&&tab==='main'){masterOpen=value==='open';render()}}
  else if(action==='dots'){dotsVisible=!!value;drawDots()}
  else if(action==='route'&&typeof value==='string'){location.hash=value}

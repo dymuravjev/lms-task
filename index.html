@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Интерактивный макет настройки задания Saby LMS">
-<title>Настройка задания — Saby LMS · макет</title>
-<link rel="stylesheet" href="ui-kit.css?v=1.22"><link rel="stylesheet" href="frame.css?v=1.22">
+<title>Задания — Saby LMS · макет</title>
+<link rel="stylesheet" href="ui-kit.css?v=1.23"><link rel="stylesheet" href="frame.css?v=1.23">
 </head>
-<body>
-<header class="df-head approval-head"><div class="df-head__link"><h1 class="df-head__title">Настройка задания <span class="df-head__ver">1.22</span></h1></div><div class="df-head__sub df-head__sub--plain">Макет для электронного согласования</div></header>
+<body class="registry-frame">
+<header class="df-head approval-head"><div class="df-head__link"><h1 class="df-head__title">Настройка задания <span class="df-head__ver">1.23</span></h1></div><div class="df-head__sub df-head__sub--plain">Макет для электронного согласования</div></header>
 <div class="approval-layout">
- <main class="approval-stage" aria-label="Интерактивное демо"><div id="stage-holder"><iframe id="stage" title="Прототип настройки задания Saby LMS" src="demo.html?v=1.22" loading="eager"></iframe></div></main>
+ <main class="approval-stage" aria-label="Интерактивное демо"><div id="stage-holder"><iframe id="stage" title="Прототип настройки задания Saby LMS" src="demo.html?v=1.23" loading="eager"></iframe></div></main>
  <aside class="df-panel approval-panel" aria-label="Системная область">
   <div class="df-panel__top">
    <div class="df-devices"><button class="df-device is-on" data-device="laptop" title="Ноутбук 1024×768" aria-label="Ноутбук 1024×768"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="13" rx="2"/><path d="M2 19h20l-2 2H4z"/></svg></button><button class="df-device" data-device="monitor" title="Монитор 1600×900" aria-label="Монитор 1600×900"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg></button></div>
    <div class="df-size" id="resolution">1024×768 · ноутбук (4:3)</div>
    <section class="df-card df-card--scen">
-    <div class="df-group state-heading">Заполненность <button id="dots" class="dots-switch" role="switch" aria-checked="false" title="Поясняющая индикация">Точки <span></span></button></div>
+    <div class="df-group state-heading"><span>Заполненность</span><button id="dots" class="dots-switch" role="switch" aria-checked="true" title="Поясняющая индикация"><span></span> Точки</button></div>
     <div id="fill-options" class="df-options" role="radiogroup" aria-label="Заполненность"><button type="button" class="df-radio is-on"><span class="df-radio__box"></span><span class="df-radio__text">Типовая</span></button></div>
     <div id="context-options"></div>
-    <div class="df-group">Точки входа</div>
+    <div class="df-group" id="entry-heading">Точки входа</div>
     <div id="entry-options" class="df-options" role="radiogroup" aria-label="Точки входа"></div>
     <div class="df-group" id="action-heading">Действия</div>
     <div id="action-options" class="df-options" aria-label="Действия"></div>
    </section>
   </div>
-  <div class="df-card approval-sticker"><div class="approval-status">◯ Макет не согласован</div><div class="df-links"><a href="https://github.com/dymuravjev/lms-task/blob/main/UI_CONTRACT.md" class="df-link" target="_blank" rel="noopener"><span>Спецификация v1.22 ↗</span></a><a href="https://mariesmi.github.io/ui-kit/catalog/" class="df-link" target="_blank" rel="noopener"><span>UI Kit 1.22.0 ↗</span></a></div></div>
+  <div class="df-card approval-sticker"><div class="approval-status">◉ Не показывали</div><div class="df-links"><div class="df-link"><span>Design: <b>Команда проекта</b></span></div><div class="df-link"><span>Develop: <b>Прототип</b></span></div></div></div>
  </aside>
 </div>
-<script src="frame.js?v=1.22" defer></script>
+<script src="frame.js?v=1.23" defer></script>
 </body>
 </html>

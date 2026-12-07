@@ -23,3 +23,32 @@
 .action-button:hover{background:var(--background-secondary_hover_background-color)!important}
 @media(max-width:600px){:root{--approval-side:180px;--approval-gap:5px;--approval-head:56px}.approval-panel.df-panel{padding:4px}.df-head__title{font-size:18px!important}.df-head__sub{font-size:11px!important}.df-group{font-size:12px}.df-radio__text{font-size:12px}}
 .approval-panel [hidden]{display:none!important}
+/* Registry reference: 1024×768 + 10px gap + 300px system panel. */
+.registry-frame{--approval-side:300px;--approval-gap:10px;--approval-head:0px;background:#e9e9e9}
+.registry-frame .approval-head{display:none}
+.registry-frame .approval-layout{padding:0;height:100%;grid-template-columns:minmax(0,1fr) var(--approval-side)}
+.registry-frame #stage-holder{border-radius:0;box-shadow:none}
+.registry-frame .approval-panel.df-panel{padding:0;gap:0;border-radius:8px;font-size:14px}
+.registry-frame .df-panel__top{gap:4px;padding-top:8px}
+.registry-frame .df-devices{padding-left:6px}.registry-frame .df-size{padding-left:12px;font-size:12px;margin:1px 0 5px}
+.registry-frame .df-card--scen{position:relative;border-radius:8px;padding:6px;background:#f0f0f0;gap:2px}
+.registry-frame .state-heading{position:absolute;top:12px;right:13px;z-index:1;padding:0;background:white}
+.registry-frame .state-heading>span{display:none}
+.registry-frame .dots-switch{font-size:14px!important;color:#000!important;gap:6px}
+.registry-frame .dots-switch span{width:20px;height:10px}.registry-frame .dots-switch span:before{width:10px;height:10px;top:0}.registry-frame .dots-switch[aria-checked=true] span:before{left:10px}
+.registry-frame #fill-options{padding-right:6px;gap:0}.registry-frame #fill-options .df-radio__text{font-size:14px}
+.registry-frame #fill-options .df-radio:first-child{max-width:calc(100% - 76px)}
+.registry-frame .df-group{font-size:13px;padding:12px 6px 5px}
+.registry-frame #context-options .df-options{gap:0}
+.registry-frame .approval-sticker{background:#f0f0f0;border-radius:8px 8px 0 0;padding:6px;gap:4px}
+.registry-frame .approval-status{font-size:14px;color:#8991a9;padding:2px 7px}
+.registry-frame .df-links{display:flex;flex-direction:column;gap:4px}
+.registry-frame .df-link{display:flex;border-radius:8px;background:#fff;padding:7px 6px;color:#8991a9;font-size:14px;line-height:16px;text-decoration:none}
+.registry-frame .df-link b{font-weight:400;color:#000;margin-left:10px}
+@media(max-width:650px){.registry-frame{--approval-side:180px;--approval-gap:4px}.registry-frame .df-radio__text,.registry-frame .df-link{font-size:12px}.registry-frame .dots-switch{font-size:12px!important}}
+.registry-frame:not(:has(#context-options .df-radio[data-role])) .state-heading{position:static;background:transparent;padding:8px 6px 4px}.registry-frame:not(:has(#context-options .df-radio[data-role])) .state-heading>span{display:inline}.registry-frame:not(:has(#context-options .df-radio[data-role])) #fill-options .df-radio:first-child{max-width:none}
+.registry-frame .state-heading{padding:0;top:14px}
+.registry-frame .approval-sticker{padding:6px;gap:4px}
+.registry-frame .approval-status{height:21px;padding:2px 7px}
+.registry-frame .df-link{height:30px;min-height:30px;padding:5px 6px}
+.registry-frame .df-links{gap:4px;margin:0}
