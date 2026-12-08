@@ -767,3 +767,7 @@
 .task-panel .progressive-structure .ml__count{font-size:var(--font-font-size-font-size_m)}
 .task-panel .progressive-structure.lsb--hover .lsb__panel{width:clamp(200px,32cqw,350px)}
 .task-panel .progressive-structure .lsb__lines{padding-top:var(--offset-offset_l)}
+
+/* Full original icon font: the old repository subset does not contain the sidebar glyphs. */
+@font-face{font-family:"UI Kit Full Icons";src:url("https://dymuravjev.github.io/question-widgets/ui-kit/fonts/cbuc-icons.ttf") format("truetype");font-display:block}
+.task-panel .progressive-structure .lsb__head .btn__icon{font-family:"UI Kit Full Icons",cbuc-icons24!important;font-size:16px;line-height:1}
