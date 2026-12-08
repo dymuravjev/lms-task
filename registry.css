@@ -204,23 +204,27 @@
   background:transparent;pointer-events:none;
 }
 .registry-shell .reg-search-tools > .reg-command[data-action="regFilterMenu"] .lms-kit-icon {
-  width:20px;height:20px;font-size:20px;color:inherit;
+  width:20px;height:20px;font-size:0;line-height:0;color:inherit;
+  background-color:currentColor;
+  -webkit-mask:url("assets/icons/registry-filter.svg?v=1.25.3") center / 20px 20px no-repeat;
+  mask:url("assets/icons/registry-filter.svg?v=1.25.3") center / 20px 20px no-repeat;
 }
 .registry-shell .reg-search-tools > .reg-command[data-action="regFilterMenu"]:is(:hover,:focus-visible) {
-  color:var(--icon-secondary_hover_icon-color,#1e5391);background:transparent;
+  color:#3d4f6b;background:transparent;
 }
 .registry-shell .reg-search-tools > .reg-command[data-action="regFilterMenu"]:is(:hover,:focus-visible)::before {
-  background:#ededed;
+  background:#efefef;
 }
-/* Selected "Задания": original Accordion-Font task glyph (U+E943), compact blue marker. */
+/* Selected "Задания": reference-derived notebook and pencil SVG, compact blue marker. */
 .lms-home .sidebar .accordion__item[data-action="openTasks"] .accordion__icon {
-  width:20px;height:20px;font-size:20px;line-height:1;font-weight:400;
+  width:20px;height:20px;font-size:0;line-height:0;font-weight:400;
+  background:url("assets/icons/tasks-accordion.svg?v=1.25.3") center / 20px 20px no-repeat;
 }
 .lms-home .sidebar .accordion__item[data-action="openTasks"].is-selected {
   color:#000;
 }
 .lms-home .sidebar .accordion__item[data-action="openTasks"].is-selected::before {
-  top:0;bottom:0;left:4px;right:4px;border-radius:8px;background:#f6f6f6;
+  top:0;bottom:0;left:4px;right:4px;border-radius:8px;background:#fafafa;
 }
 .lms-home .sidebar .accordion__item[data-action="openTasks"].is-selected::after {
   display:block;left:0;top:50%;width:4px;height:30px;margin-top:-15px;
