@@ -296,3 +296,18 @@
 .reg-rail .reg-small-tool:is(:hover,:focus-visible){background:#EFEFEF;color:#34658B}
 .reg-rail .reg-small-tool:is(:hover,:focus-visible) svg{color:inherit}
 .reg-rail .reg-small-tool[data-id="Звонок"]:is(:hover,:focus-visible)::after{background:currentColor}
+
+/* v1.25.8 — quick-filter popup at the right search anchor, reference layout. */
+.popover.reg-quick-filter{width:min(270px,calc(100vw - 12px));min-width:0;max-width:none;max-height:calc(100vh - 12px);padding:0;border:0;border-radius:12px;background:#fff;box-shadow:0 8px 20px #25252d24;overflow:auto}
+.reg-quick-filter .reg-quick-head{position:sticky;top:0;z-index:1;height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#F8F8F8;border-bottom:1px solid #F0F0F0;border-radius:12px 12px 0 0;white-space:nowrap}
+.reg-quick-filter .reg-quick-title{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:500;letter-spacing:2px;color:#CC3D00}
+.reg-quick-filter .reg-quick-title svg{width:14px;height:14px;color:inherit;fill:currentColor;stroke:none}
+.popover.reg-quick-filter .reg-quick-details{width:auto;margin-left:auto;padding:0;border:0;border-radius:0;background:transparent;color:#8991A9;font-size:14px;font-weight:400;white-space:nowrap}
+.popover.reg-quick-filter .reg-quick-details:hover{color:#313E78;text-decoration:underline;background:transparent}
+.popover.reg-quick-filter .reg-quick-close{width:24px;height:24px;flex:none;display:grid;place-items:center;padding:0;border-radius:50%;background:transparent;color:#3D6387}
+.reg-quick-filter .reg-quick-close svg{width:16px;height:16px;color:inherit;stroke-width:1.2}
+.popover.reg-quick-filter .reg-quick-close:hover{background:#EFEFEF}
+.reg-quick-options{padding:8px 0 12px}
+.popover.reg-quick-filter .reg-quick-option{position:relative;width:100%;min-height:38px;display:flex;align-items:center;padding:6px 12px 6px 32px;border-radius:0;line-height:20px;font-size:15px;color:#111;background:transparent;white-space:normal;text-align:left}
+.popover.reg-quick-filter .reg-quick-option:hover{background:#F1F2F6}
+.reg-quick-filter .reg-quick-option.is-selected::before{content:"";position:absolute;left:17px;top:50%;width:6px;height:6px;border-radius:50%;background:#CC3D00;transform:translateY(-50%)}
