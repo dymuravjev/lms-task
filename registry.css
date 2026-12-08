@@ -61,7 +61,7 @@
 .reg-detail-card{min-height:100%;background:#fff;border-radius:9px 9px 0 0;box-shadow:0 1px 12px #00000008}
 .reg-assignment-list{padding:4px 16px 0 20px}
 .reg-assignment{height:62px;position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) 34px;grid-template-rows:19px 18px 17px;column-gap:6px;padding-top:5px;cursor:pointer;font-size:14px;line-height:17px;overflow:hidden}
-.reg-assignment:hover{background:#f2f7fc;border-radius:5px}
+.reg-assignment:hover{background:transparent}
 .reg-row-avatar{grid-column:1;grid-row:1/3;align-self:start}
 .reg-avatar{width:32px;height:32px;object-fit:cover;border-radius:6px;display:block;flex:none;vertical-align:middle}
 .reg-avatar.initials{display:grid;place-items:center;background:#e4eaf0;color:#656c87;font-size:12px;font-weight:600}
@@ -236,3 +236,26 @@
   .registry-shell .reg-header-top .reg-back{max-width:90px}
   .registry-shell .reg-search-tools .reg-all{padding-inline:6px}
 }
+
+/* v1.25.4 — full-width registry row hover and right-aligned collapsible groups. */
+.reg-assignment-list{--reg-row-left:20px;--reg-row-right:16px;padding-inline:var(--reg-row-left) var(--reg-row-right)}
+@media(min-width:1280px){.reg-assignment-list{--reg-row-right:22px}}
+/* Keep both controls in permanent side gutters, not on top of row data. */
+.reg-assignment-row{position:relative;margin-inline:calc(0px - var(--reg-row-left)) calc(0px - var(--reg-row-right));padding-inline:var(--reg-row-left) var(--reg-row-right);background:transparent;min-width:0}
+.reg-assignment-row:is(:hover,:focus-within),.reg-assignment-row:has(.reg-issued-check:checked){background:#F1F2F6}
+.reg-issued-check,.reg-issued-menu{position:absolute;z-index:1;opacity:0;pointer-events:none;margin:0}
+.reg-issued-check{left:4px;top:10px;width:13px;height:13px;appearance:none;border:1px solid #D8DCE4;border-radius:4px;background:#FAFAFC;cursor:pointer}
+.reg-issued-check:checked{border-color:#0085F2;background:#0085F2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.reg-issued-menu{right:1px;bottom:1px;width:15px;height:20px;display:grid;place-items:center;padding:0;border:0;background:transparent;border-radius:3px;color:#656C87;cursor:pointer}
+.reg-issued-menu svg{display:block;fill:currentColor}
+.reg-issued-menu:hover{background:#E4E6EC;color:#313E78}
+.reg-assignment-row:is(:hover,:focus-within) :is(.reg-issued-check,.reg-issued-menu),.reg-assignment-row:has(.reg-issued-check:checked) .reg-issued-check{opacity:1;pointer-events:auto}
+.reg-issued-check:focus-visible,.reg-issued-menu:focus-visible,.reg-group-toggle:focus-visible{outline:1px solid #0085F2;outline-offset:1px}
+.reg-master .reg-master-group{margin-right:7px}
+.reg-master .reg-master-group .reg-group-toggle{border:0;background:transparent;cursor:pointer;padding:0;justify-content:flex-end;gap:5px;color:#8991A9}
+.reg-master .reg-master-group .reg-group-toggle::before{content:"";height:1px;background:#ECECEC;flex:1;min-width:8px}
+.reg-master .reg-master-group .reg-group-toggle::after{content:none}
+.reg-master .reg-master-group .reg-group-toggle .ml__group-caption{font-size:14px;line-height:18px;white-space:nowrap;font-weight:400}
+.reg-group-chevron{width:12px;height:12px;flex:none;display:block}
+.reg-group-toggle[aria-expanded="false"] .reg-group-chevron{transform:rotate(180deg)}
+@media(hover:none){.reg-issued-check,.reg-issued-menu{opacity:1;pointer-events:auto}}
