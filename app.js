@@ -122,6 +122,8 @@ function ensureHost(){
  taskHost=document.getElementById('task-panel');
 }
 
+// Compatibility with the classic registry script, which calls these glyph renderers.
+window.ico=ico;window.homeIcon=homeIcon;
 const registry=window.TaskRegistry;let backgroundPage='tasks',templateTitle=null;
 let demoFill='typical',typicalData=data,typicalUndo=undoStack,typicalRedo=redoStack,activeScreen='questions',masterWidth='normal',homeCollapsed=false,attachmentName='',feedParticipants=false;
 let progressiveContentsDocked=true,collapsedProgressiveVariants=new Set();
