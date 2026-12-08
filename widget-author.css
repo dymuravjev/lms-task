@@ -410,3 +410,30 @@
 .popover.progressive-add-menu button:hover,.popover.progressive-add-menu button:focus-visible{background:var(--background-hover_background-color,#f1f2f6)}
 .progressive-add-icon{height:22px;width:22px;display:grid;place-items:center;flex:none;color:var(--icon-secondary_icon-color)}
 .popover.progressive-add-menu .progressive-add-icon svg{height:19px;width:19px;color:inherit;stroke-width:1.45}
+
+/* v1.25.13 — reuse inline-author styles; the first floating toolbar occupies the existing toolbar row. */
+.task-panel .progressive-canvas,.task-panel .progressive-simple .progressive-canvas{padding-top:8px}
+.task-panel .progressive-question-card .question-widget.wg:first-child > .wg__toolbar{position:fixed;top:calc(var(--header) + (var(--toolbar) - 36px)/2);bottom:auto;left:60px;z-index:5}
+.task-panel .progressive-layout.contents-docked .progressive-question-card .question-widget.wg:first-child > .wg__toolbar{left:calc(var(--master) + 12px)}
+.task-panel .progressive-layout.contents-hover .progressive-question-card .question-widget.wg:first-child > .wg__toolbar{left:66px}
+.task-panel .progressive-question-card .question-widget.wg:first-child > .wg__toolbar::after{height:18px}
+.task-panel .question-widget.widget.author-question{padding:var(--offset-offset_l);min-height:0}
+.task-panel .first-question-widget.widget.author-question{margin:0;padding:var(--offset-offset_l)}
+.task-panel .question-widget.widget .widget-title{margin:0;padding:0;font-size:18px;line-height:24px;font-weight:var(--font-font-weight-bold)}
+.task-panel .question-widget.widget .widget-description{margin:0;padding:0;font-size:var(--font-font-size-font-size_m);line-height:20px}
+.task-panel .question-widget.widget .ia-edit.canvas-title{line-height:24px;min-height:0;max-height:none;field-sizing:fixed}
+.task-panel .question-widget.widget .ia-edit:focus{box-shadow:none;outline:none}
+.task-panel .question-widget.widget .ia-choices{margin-top:16px}
+.task-panel .question-widget.widget .ia-remove .kit-icon{font:16px/1 cbuc-icons24;color:var(--text-danger_text-color)}
+.task-panel .question-widget.widget .canvas-read-choice{width:max-content;max-width:100%;min-width:min(122px,100%);white-space:normal}
+.task-panel .question-widget.widget .widget-meta{margin-top:18px;padding:0;cursor:default;pointer-events:none}
+.task-panel .question-widget.widget .ia-choices.image-choice-grid{display:flex;flex-wrap:wrap;gap:8px}
+.task-panel .question-widget.widget .image-choice-row{display:grid;grid-template-columns:minmax(0,1fr);width:122px;padding:0;border-radius:8px;overflow:hidden}
+.task-panel .question-widget.widget .image-choice-button{grid-area:1/1;width:100%;min-height:80px;background:#f4f5f7;border:1px solid #a8c8ed;border-radius:8px}
+.task-panel .question-widget.widget .image-choice-button img{display:block;width:100%;height:80px;object-fit:contain}
+.task-panel .question-widget.widget .image-choice-row .ia-pill{grid-area:2/1;justify-self:stretch;margin:4px}
+.task-panel .question-widget.widget .image-choice-row .ia-remove{grid-area:1/1;place-self:end end;margin:4px;border-radius:4px;background:#fff}
+.task-panel .question-widget.widget .image-replace{grid-area:1/1;place-self:start start;margin:4px;opacity:0;background:#fff;border-radius:4px;font-size:12px}
+.task-panel .question-widget.widget .image-choice-row:is(:hover,:focus-within) .image-replace{opacity:1}
+.task-panel .question-widget.widget .bk-upload{position:relative;display:inline-flex;align-items:center;color:var(--text-link_text-color);cursor:pointer;overflow:hidden}
+.task-panel .question-widget.widget .bk-upload input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
