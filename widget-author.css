@@ -398,3 +398,15 @@
 .widget-editor-overlay.widget-properties-window iframe{background:transparent}
 @media(max-width:760px){.widget-editor-overlay.widget-properties-window{right:48px;top:90px;width:min(420px,calc(100vw - 54px))}}
 @media(max-width:420px){.widget-editor-overlay.widget-properties-window{right:4px;top:86px;width:calc(100vw - 8px)}}
+
+/* Final geometry: invisible chrome and commands reserve the same space on hover. */
+.task-panel .progressive-simple .progressive-canvas{padding-inline:12px;overflow-x:hidden}
+.task-panel .progressive-question-card.single-author-question{min-height:0}
+.task-panel .first-question-widget .canvas-add-option{display:flex;visibility:hidden}
+.task-panel .first-question-widget:is(:hover,:focus-within,.is-properties-open) .canvas-add-option{visibility:visible}
+/* Dedicated first-entry add menu, from the supplied reference. */
+.popover.progressive-add-menu{width:200px;min-width:200px;max-width:calc(100vw - 14px);padding:8px;border-radius:12px;border:1px solid #e5e5e7;background:#fff;box-shadow:0 5px 20px #25252d24;overflow:hidden}
+.popover.progressive-add-menu button{display:flex;align-items:center;gap:12px;height:42px;width:100%;padding:0 14px;text-align:left;font-size:var(--font-font-size-font-size_m);font-weight:var(--font-font-weight-regular);color:var(--text-text-color);border-radius:7px}
+.popover.progressive-add-menu button:hover,.popover.progressive-add-menu button:focus-visible{background:var(--background-hover_background-color,#f1f2f6)}
+.progressive-add-icon{height:22px;width:22px;display:grid;place-items:center;flex:none;color:var(--icon-secondary_icon-color)}
+.popover.progressive-add-menu .progressive-add-icon svg{height:19px;width:19px;color:inherit;stroke-width:1.45}
