@@ -497,3 +497,6 @@
 .task-panel .right-rail > .icon-button:not(.close-top):is(:hover,:focus-visible){background:transparent;color:#34658B;border-radius:50%}
 .task-panel .right-rail > .icon-button:not(.close-top):is(:hover,:focus-visible)::before{background:#EFEFEF}
 .task-panel .right-rail > .icon-button.create-question:is(:hover,:focus-visible){color:#F6733C}
+
+/* v1.25.7 — normal task card: 900 px content + 52 px right rail. */
+.task-panel:not(.is-expanded){--task-width:min(952px,100vw)}
