@@ -57,7 +57,7 @@ const templates=[
  {id:'listen',title:listen,course:'intro',points:10,topic:'topic2',desc:'Прослушайте текст и ответьте на вопросы.'},
  {id:'chinese',title:'Китайский язык: проверка знаний',course:'chinese',points:15,topic:'topic2',desc:'Проверьте знание базовых слов.'},
 ];
-const state={tab:'school',role:'admin',teacher:null,teacherFilter:null,course:'all',open:new Set(['languages','english','intro']),due:'all',status:'active',statusTouched:false,search:'',filter:'all',classify:'courses',statsLevel:'english',statsClosed:new Set(),studentLayout:'status',showDue:false,moreGroups:false,closedGroups:new Set(),selectedIssued:new Set(),selectedStat:new Set(),dots:true,folders:[]};
+const state={tab:'school',role:'admin',teacher:null,teacherFilter:null,course:'all',open:new Set(['languages','english','intro']),due:'all',status:'active',statusTouched:false,search:'',filter:'all',classify:'courses',statsLevel:'english',statsClosed:new Set(),studentLayout:'status',showDue:false,moreGroups:false,closedGroups:new Set(),selectedIssued:new Set(),selectedStat:new Set(),folders:[]};
 try{templates.unshift(...JSON.parse(localStorage.getItem('lms-task-registry-drafts')||'[]'));state.folders=JSON.parse(localStorage.getItem('lms-task-registry-folders')||'[]')}catch{}
 const screen=()=>state.tab==='school'?state.teacher?'registryTeacher':'registrySchool':state.tab==='learn'?'registryLearn':state.tab==='statistics'?'registryStats':'registryCatalog';
 const hash=()=>state.teacher?'#tasks/teacher/'+state.teacher:'#tasks/'+state.tab;

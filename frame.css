@@ -12,11 +12,6 @@
 .approval-panel .df-radio__text{white-space:normal;overflow-wrap:anywhere}
 .approval-panel .df-radio{width:100%;min-height:24px;gap:0}
 .state-heading{display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap}
-.dots-switch{display:flex;gap:4px;align-items:center!important;text-transform:none;font-size:var(--font-font-size-font-size_2xs)!important;color:var(--text-label_text-color)!important}
-.dots-switch span{width:22px;height:12px;border-radius:10px;background:var(--background-readonly_background-color);position:relative}
-.dots-switch span:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--background-background-color);position:absolute;left:1px;top:1px;box-shadow:0 1px 2px #0002}
-.dots-switch[aria-checked=true] span{background:var(--background-contrast-primary_color)}
-.dots-switch[aria-checked=true] span:before{left:11px}
 #context-options:empty{display:none}#context-options .df-options{margin:0}
 .approval-sticker{font-size:var(--font-font-size-font-size_xs)}.approval-status{color:var(--text-unaccented_text-color);padding:4px 6px 0}
 .action-button{width:100%;text-align:left;color:var(--text-secondary_text-color)!important;padding:4px 8px!important;font-size:var(--font-font-size-font-size_s)!important;border-radius:6px}
@@ -34,8 +29,6 @@
 .registry-frame .df-card--scen{position:relative;border-radius:8px;padding:6px;background:#f0f0f0;gap:2px}
 .registry-frame .state-heading{position:absolute;top:12px;right:13px;z-index:1;padding:0;background:white}
 .registry-frame .state-heading>span{display:none}
-.registry-frame .dots-switch{font-size:var(--font-font-size-font-size_m)!important;color:#000!important;gap:6px}
-.registry-frame .dots-switch span{width:20px;height:10px}.registry-frame .dots-switch span:before{width:10px;height:10px;top:0}.registry-frame .dots-switch[aria-checked=true] span:before{left:10px}
 .registry-frame #fill-options{padding-right:6px;gap:0}.registry-frame #fill-options .df-radio__text{font-size:var(--font-font-size-font-size_m)}
 .registry-frame #fill-options .df-radio:first-child{max-width:calc(100% - 76px)}
 .registry-frame .df-group{font-size:var(--font-font-size-font-size_s);padding:12px 6px 5px}
@@ -45,7 +38,7 @@
 .registry-frame .df-links{display:flex;flex-direction:column;gap:4px}
 .registry-frame .df-link{display:flex;border-radius:8px;background:#fff;padding:7px 6px;color:#8991a9;font-size:var(--font-font-size-font-size_m);line-height:16px;text-decoration:none}
 .registry-frame .df-link b{font-weight:var(--font-font-weight-regular);color:#000;margin-left:10px}
-@media(max-width:650px){.registry-frame{--approval-side:180px;--approval-gap:4px}.registry-frame .df-radio__text,.registry-frame .df-link{font-size:var(--font-font-size-font-size_xs)}.registry-frame .dots-switch{font-size:var(--font-font-size-font-size_xs)!important}}
+@media(max-width:650px){.registry-frame{--approval-side:180px;--approval-gap:4px}.registry-frame .df-radio__text,.registry-frame .df-link{font-size:var(--font-font-size-font-size_xs)}}
 .registry-frame:not(:has(#context-options .df-radio[data-role])) .state-heading{position:static;background:transparent;padding:8px 6px 4px}.registry-frame:not(:has(#context-options .df-radio[data-role])) .state-heading>span{display:inline}.registry-frame:not(:has(#context-options .df-radio[data-role])) #fill-options .df-radio:first-child{max-width:none}
 .registry-frame .state-heading{padding:0;top:14px}
 .registry-frame .approval-sticker{padding:6px;gap:4px}

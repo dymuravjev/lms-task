@@ -260,8 +260,6 @@
 .stat-bar span{display:block;height:100%;background:var(--background-contrast-success_color)}
 .demo-muted{color:var(--text-label_text-color)}
 /* Explicitly approved prototype indication: hollow focus and solid entry markers, 6px. */
-.demo-indicator{position:absolute;z-index:8;right:1px;top:1px;width:6px;height:6px;background:#66cccc;border:1px solid #66cccc;border-radius:50%;pointer-events:none}
-.demo-indicator.focus-dot{background:transparent}
 .modal,.popover,.side-panel{font-family:var(--font-font-family-default),Arial,sans-serif}
 .modal{border-radius:var(--components-popup-dialog-border-radius_dialog);padding:var(--components-popup-confirmation-content_padding_confirmation);background:var(--white)}
 .modal-header h2{font-size:var(--font-font-size-font-size_4xl);font-weight:var(--font-font-weight-bold)}

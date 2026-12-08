@@ -126,10 +126,6 @@
 .reg-master .reg-available-filter:last-child{margin-bottom:0}
 @media(min-width:1280px){.registry-shell{--registry-master:clamp(258px,22vw,320px)}.reg-row-heading strong{max-width:none}.reg-search-tools{right:14px}.reg-assignment-list{padding-right:22px}.reg-stats-card{padding-right:20px}}
 @media(max-width:760px){.lms-home.is-registry{grid-template-columns:56px minmax(0,1fr)}.registry-shell{--registry-master:150px;--registry-rail:44px}.reg-search{width:170px}.reg-search-tools.reg-search-right{max-width:50%;width:auto}.reg-search-tools{right:4px}.reg-back{font-size:var(--font-font-size-font-size_m)}.registry-tabs .tabs__item{margin-left:4px;margin-right:4px;font-size:var(--font-font-size-font-size_s)}.reg-row-teacher{display:none}.reg-stat-table{min-width:670px}.reg-assignment-list{padding:4px 8px}.reg-template-open{padding:9px}.reg-books{gap:5px}.reg-books img{max-width:28%;height:auto}}
-.reg-dots .registry-tabs .tabs__item:not(.is-selected):not(:last-child)::before,.reg-dots .registry-tabs .tabs__item:not(.is-selected):last-child::before,.reg-dots .reg-classify button:not(.is-on)::after,.reg-dots .reg-master-item[data-group="teacher"][data-id="abram"] .ml__caption::after,.reg-dots .reg-back span::after{content:"";display:inline-block;position:absolute;right:-10px;top:calc(50% - 3px);width:6px;height:6px;background:#a9dfdf;border-radius:50%;pointer-events:none}
-.reg-dots .registry-tabs .tabs__item{position:relative}
-.reg-dots .reg-master-item[data-group="teacher"][data-id="abram"] .ml__caption{position:relative;padding-right:10px}.reg-dots .reg-master-item[data-group="teacher"][data-id="abram"] .ml__caption::after{right:0}
-.reg-dots .reg-classify button{position:relative}.reg-dots .reg-classify button:not(.is-on)::after{right:2px}
 .reg-back span{position:relative}.reg-issued-summary{display:grid;gap:10px}
 /* Review round 1: offsets, font density, date alignment, catalog spacing and stat baseline. */
 .reg-master .ml__item{padding-right:7px}
