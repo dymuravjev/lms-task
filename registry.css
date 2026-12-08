@@ -109,7 +109,7 @@
 .reg-stat-arrow{border-top:8px solid #313e78;border-left:8px solid transparent;border-right:8px solid transparent;flex:none}
 .reg-stat-arrow.closed{transform:rotate(-90deg)}
 .reg-stat-person{height:45px;cursor:pointer}
-.reg-stat-person:hover{background:#f2f7fc}.reg-stat-person td:first-child{padding-left:20px}
+.reg-stat-person td:first-child{padding-left:20px}
 .reg-stat-person td:first-child>div{display:flex;align-items:center;gap:7px;min-width:0}
 .reg-stat-person td:first-child>div>span{display:flex;flex-direction:column;min-width:0}
 .reg-stat-person strong,.reg-stat-person small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:400}
@@ -259,3 +259,30 @@
 .reg-group-chevron{width:12px;height:12px;flex:none;display:block}
 .reg-group-toggle[aria-expanded="false"] .reg-group-chevron{transform:rotate(180deg)}
 @media(hover:none){.reg-issued-check,.reg-issued-menu{opacity:1;pointer-events:auto}}
+
+/* v1.25.5 — reference hover for statistical rows, folder glyph, overlay menu. */
+.reg-folder{color:#656C87}
+.reg-folder .reg-folder-glyph{width:23px;height:20px;display:block}
+
+/* Full-width row backgrounds; retain the original numeric-column anchors.
+   The former outer padding becomes permanent first-/last-cell padding. */
+.reg-stats-card{--reg-stat-left:12px;--reg-stat-right:12px;padding-inline:0}
+@media(min-width:1280px){.reg-stats-card{--reg-stat-right:20px}}
+.reg-stat-table col:last-child{width:calc(66px + var(--reg-stat-right))!important}
+.reg-stat-table th:first-child{padding-left:var(--reg-stat-left)}
+.reg-stat-table :is(th,td):last-child{padding-right:var(--reg-stat-right)}
+.reg-stat-table tbody :is(.reg-stat-group,.reg-stat-person) td:first-child{position:relative}
+.reg-stat-table tbody .reg-stat-group td:first-child{padding-left:24px}
+.reg-stat-table tbody .reg-stat-person td:first-child{padding-left:32px}
+.reg-stat-table tbody :is(.reg-stat-group,.reg-stat-person):is(:hover,:focus-within),.reg-stat-table tbody :is(.reg-stat-group,.reg-stat-person):has(.reg-stat-check:checked){background:#F1F2F6}
+.reg-stat-check{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:13px;height:13px;margin:0;appearance:none;opacity:0;pointer-events:none;border:1px solid #D8DCE4;border-radius:4px;background:#FAFAFC;cursor:pointer;z-index:1}
+.reg-stat-check:checked{border-color:#0085F2;background:#0085F2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.reg-stat-table tbody tr:is(:hover,:focus-within) .reg-stat-check,.reg-stat-check:checked{opacity:1;pointer-events:auto}
+.reg-stat-check:focus-visible{outline:1px solid #0085F2;outline-offset:1px}
+@media(max-width:760px){.reg-stat-table{min-width:calc(670px + var(--reg-stat-left) + var(--reg-stat-right))}}
+@media(hover:none){.reg-stat-check{opacity:1;pointer-events:auto}}
+
+/* Commands are painted on top of the information — no reserved command column. */
+.reg-issued-menu{right:var(--reg-row-right);background:#fff}
+.reg-assignment-row:is(:hover,:focus-within,:has(.reg-issued-check:checked)) .reg-issued-menu{background:#F1F2F6}
+.reg-assignment-row .reg-issued-menu:hover{background:#E4E6EC}
