@@ -27,5 +27,5 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==
 document.querySelector('.approval-panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.device){device=b.dataset.device;fit();signal('resolution',device);}else if(b.dataset.fill)signal('fill',b.dataset.fill);else if(b.dataset.entry)signal('entry',b.dataset.entry);else if(b.dataset.role)signal('role',b.dataset.role);else if(b.dataset.master)signal('master',b.dataset.master);else if(b.dataset.drawer)signal('drawer',b.dataset.drawer);else if(b.dataset.quick)signal('quick',b.dataset.quick);else if(b.id==='dots'){showDots=!showDots;b.setAttribute('aria-checked',String(showDots));signal('dots',showDots);}});
 frame.addEventListener('load',()=>{signal('resolution',device);signal('dots',showDots)});
 window.addEventListener('hashchange',()=>signal('route',location.hash));
-const initialHash=location.hash;if(initialHash)frame.src='demo.html?v=1.25.3'+initialHash;
+const initialHash=location.hash;if(initialHash){const sceneUrl=new URL(frame.getAttribute('src'),location.href);sceneUrl.hash=initialHash;frame.src=sceneUrl.href;}
 window.addEventListener('resize',fit);fit();update();
