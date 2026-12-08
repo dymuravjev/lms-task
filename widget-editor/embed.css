@@ -13,3 +13,11 @@ body.lms-embedded{min-width:0;background:#eae9ee}
 .lms-embedded .pg-scroll{scrollbar-width:none}
 .lms-embedded .pg-scroll::-webkit-scrollbar{display:none}
 @media(max-width:720px){.lms-embedded .demo{display:flex;flex-direction:column;overflow:auto;gap:12px;padding:8px}.lms-embedded .demo-left{overflow:visible;flex:none}.lms-embedded .demo-right{height:auto;min-height:350px;overflow:visible;flex:none}.lms-embedded .pe.pg{max-height:65vh}}
+
+/* PropertyGrid window: the actual question remains in the parent canvas. */
+body.lms-properties-only{background:transparent;overflow:hidden}
+.lms-properties-only .demo-frame.df,.lms-properties-only .layout{background:transparent;min-height:0;height:100dvh}
+.lms-properties-only .demo{display:block;height:100%;min-height:0;padding:9px;background:transparent;overflow:hidden}
+.lms-properties-only .demo-left{display:none!important}
+.lms-properties-only .demo-right{display:flex;justify-content:stretch;align-items:flex-start;width:100%;height:100%;min-height:0;padding:0;overflow:visible}
+.lms-properties-only .pe.pg{width:100%;max-width:none;max-height:100%;min-height:0}

@@ -411,7 +411,7 @@ export function mountBank(onLegacy,attachments,bridge=null){
  case 'clear':stopRecording();setAnswer();session.comment=false;render();return;
  case 'delete':if(bridge){bridge.remove();return}session.deleted=true;stopRecording();render();return;case 'restore':session.deleted=false;pg=true;render();return;
  case 'reset':case 'cancel':{if(action==='cancel'&&bridge){bridge.cancel();return}const modified=JSON.stringify(c().d)!==JSON.stringify(session.saved.d);session.config=clone(session.saved);collapse();if(modified)resetAfterDraftChange();error='';}if(action==='cancel')pg=false;render();return;
- case 'save':error=problem(id,c());if(!error){collapse();session.saved=clone(c());if(bridge){bridge.save(id,clone(c()));return}pg=false}render();return;
+ case 'save':error=problem(id,c(),{draft:!!bridge?.draft});if(!error){collapse();session.saved=clone(c());if(bridge){bridge.save(id,clone(c()));return}pg=false}render();return;
  case 'check':await check();return;case 'review':a().review=Number(v);a().reviewIndex=Number(el.dataset.index);render();return;case 'review-step':a().reviews[el.dataset.key]=Number(v);render();return;
  case 'hint':showHint=!showHint;left();return;case 'comment':session.comment=!session.comment;left();$('.answer-comment')?.focus();return;
  case 'opt-menu':opts=!opts;right();return;case 'toggle-opt':{

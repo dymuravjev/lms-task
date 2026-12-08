@@ -482,7 +482,7 @@ function renderSettings(){
    const foot=$('.pg-footer');if(foot){let prev=foot.clientWidth;footerObserver=new ResizeObserver(()=>{if(foot.clientWidth!==prev){prev=foot.clientWidth;layoutOptionalFooter();refreshPgGeometry();}});footerObserver.observe(foot);}
   }
 }
-function renderConfigError(){syncResetButton();const el=$('#config-message');if(el){const err=state.example==='first'&&!profile().configAttempted[state.type]?'':checkConfig(state.type,current());el.innerHTML=err?`<div class="pg-note error" style="padding:3px 12px 5px">${esc(err)}</div>`:'';}}
+function renderConfigError(){syncResetButton();const el=$('#config-message');if(el){const err=state.example==='first'&&!profile().configAttempted[state.type]?'':checkConfig(state.type,current(),{draft:bridge.draft});el.innerHTML=err?`<div class="pg-note error" style="padding:3px 12px 5px">${esc(err)}</div>`:'';}}
 
 const displayPoints=n=>String(n).replace('.',',');
 function feedback(result){
@@ -792,7 +792,7 @@ document.addEventListener('click',e=>{
     case 'close-source':closeSourceDialog();break;
     case 'reset-settings':profile().review[state.type]=null;profile().draft[state.type]=baseConfig();if(state.example==='maximum')state.condition=true;profile().configAttempted[state.type]=false;state.hint=false;state.showValidation=false;closePopups();renderAll();toast('Настройки по умолчанию восстановлены');break;
     case 'revert-settings':if(settingsDirty()){profile().draft[state.type]=clone(profile().saved[state.type]);profile().configAttempted[state.type]=false;state.hint=false;state.showValidation=false;closePopups();renderAll();toast('Изменения сброшены');$('[data-action="save-settings"]')?.focus();}break;
-    case 'save-settings':{if(currentCriterionEdit()&&!finishCriterion(true))return;const err=checkConfig(state.type,current());if(err){profile().configAttempted[state.type]=true;renderConfigError();toast(err);return;}profile().saved[state.type]=clone(current());if(bridge.active){bridge.save(state.type,clone(current()));break}state.pgOpen=false;closePopups();renderAll();toast('Настройки сохранены');break;}
+    case 'save-settings':{if(currentCriterionEdit()&&!finishCriterion(true))return;const err=checkConfig(state.type,current(),{draft:bridge.draft});if(err){profile().configAttempted[state.type]=true;renderConfigError();toast(err);return;}profile().saved[state.type]=clone(current());if(bridge.active){bridge.save(state.type,clone(current()));break}state.pgOpen=false;closePopups();renderAll();toast('Настройки сохранены');break;}
     case 'cancel-settings':if(bridge.active){bridge.cancel();break}profile().draft[state.type]=clone(profile().saved[state.type]);profile().configAttempted[state.type]=false;state.pgOpen=false;closePopups();renderAll();break;
     case 'delete-widget':if(bridge.active){bridge.remove();break}profile().deleted[state.type]=true;state.pgOpen=false;closePopups();renderAll();break;
     case 'restore-widget':profile().deleted[state.type]=false;state.pgOpen=true;renderAll();break;
@@ -824,7 +824,7 @@ document.addEventListener('scroll',positionHint,{capture:true,passive:true});
 
 import {mountBank} from './question-bank.mjs';
 const bridge={
- active:window.parent!==window,
+ active:window.parent!==window,draft:false,
  send(action,payload={}){window.parent.postMessage({type:'lms-widget',action,...payload},location.origin)},
  async save(type,config){
   // Preserve local attached files in the current browser rather than sending them to any service.
@@ -848,14 +848,15 @@ function fromLms(q,kind){
  const base=legacy?emptyDefaults(kind):makeConfig(kind,'first');
  if(q?.widgetConfig&&q.type===kind)return clone(q.widgetConfig);
  if(!q)return base;
+ if(q.type!==kind&&!(['single','multi','image-choice'].includes(q.type)&&['single','multi','image-choice'].includes(kind)))q={...q,answers:[],correct:-1};
  const title=q.title||'',description=q.description||'',auto=q.verification!=='manual',points=Number(q.points)||1;
  if(legacy){Object.assign(base,{title,description,mode:auto?'auto':'manual',difficulty:['veryEasy','easy','normal','hard','veryHard'][Math.max(0,Math.min(4,(q.difficulty||1)-1))],customPoints:points,answers:q.answers?.length?[...q.answers]:[''],alternativesText:(q.answers||[]).slice(1).join(', ')});}
  else{Object.assign(base,{title,description,mode:auto?'автоматическая':'ручная',points,difficulty:'свой балл'});if(['single','multi','image-choice'].includes(kind)&&q.answers?.length)base.d.items=q.answers.map((label,i)=>({id:'i'+(i+1),label,key:i===q.correct,chosen:i===q.correct?1:0,otherwise:0,violation:'без нарушения'}));if(kind==='match'&&q.answers?.length)base.d.pairs=q.answers.map((t,i)=>{let parts=t.split(/\s*[—–]\s*/);return {id:'i'+(i+1),label:parts[0],key:parts.slice(1).join(' — ')}});}
  return base;
 }
 if(bridge.active){
- document.body.classList.add('lms-embedded');
- addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=='lms-widget-init')return;const q=e.data.question,kind=Object.hasOwn(byId,e.data.widgetType)?e.data.widgetType:'single',config=fromLms(q,kind);state.example='first';state.pgOpen=true;state.view='unanswered';
+ document.body.classList.add('lms-embedded');if(new URLSearchParams(location.search).get('mode')==='properties')document.body.classList.add('lms-properties-only');
+ addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=='lms-widget-init')return;bridge.draft=!!e.data.draft;const q=e.data.question,kind=Object.hasOwn(byId,e.data.widgetType)?e.data.widgetType:'single',config=fromLms(q,kind);state.example='first';state.pgOpen=true;state.view='unanswered';
  if(Object.hasOwn(TYPES,kind)){profile().draft[kind]=clone(config);profile().saved[kind]=clone(config);profile().runtime[kind]='';profile().deleted[kind]=false;bridge.openBank(kind,config);switchQuestionType(kind);}else bridge.openBank(kind,config);
  });
  bridge.send('ready');

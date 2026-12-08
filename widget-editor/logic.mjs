@@ -325,8 +325,8 @@ export function validationFormula(expression,type,value){
   }
   return {value:true,error:type==='number'?'Валидация: используйте сравнение, например value > 0.':'Валидация: используйте value.length >= 3, letters или noDigits.'};
 }
-export function checkConfig(type,c){
-  if(!c.title.trim())return 'Введите текст вопроса.';
+export function checkConfig(type,c,{draft=false}={}){
+  if(!draft&&!c.title.trim())return 'Введите текст вопроса.';
   if(questionPoints(c)===null)return 'Баллы: укажите неотрицательное число.';
   if(c.mode==='manual'&&!Number.isSafeInteger(questionPoints(c)))return 'Для ручной проверки максимальный балл должен быть целым.';
   const outcomeError=checkOutcomeConfig(c);if(outcomeError)return outcomeError;
@@ -349,7 +349,7 @@ export function checkConfig(type,c){
     for(const [v,label] of [[c.minLen,'Минимальная длина'],[c.maxLen,'Максимальная длина']])if(v!==''&&(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))||Number(v)<0))return `${label}: укажите целое неотрицательное число.`;
     if((c.minLenUnit||'chars')===(c.maxLenUnit||'chars')&&c.minLen!==''&&c.maxLen!==''&&Number(c.minLen)>Number(c.maxLen))return 'Минимальная длина больше максимальной.';
   }
-  if(c.mode==='auto'&&!c.answers.some(x=>type==='number'?parseNumber(x,c.format)!==null:normalizeText(x,c).length>0))return 'Укажите хотя бы один эталонный ответ.';
+  if(!draft&&c.mode==='auto'&&!c.answers.some(x=>type==='number'?parseNumber(x,c.format)!==null:normalizeText(x,c).length>0))return 'Укажите хотя бы один эталонный ответ.';
   return '';
 }
 export function validateAnswer(type,c,answer){

@@ -2,7 +2,7 @@ import {numberIssue} from './bank-numbers.mjs';
 import {parseNumber} from './logic.mjs';
 import {lengthError,essayLengthUnit,hasEssayLimit} from './text-length.mjs';
 import {validationFormula,visibilityFormula} from './logic.mjs';
-import {byId,manualOnly,choiceCountLimits,singleChoice,norm,splitList,keyList} from './question-catalog.mjs';
+import {byId,manualOnly,choiceCountLimits,singleChoice,optionChoice,norm,splitList,keyList} from './question-catalog.mjs';
 export const bounded=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const cells=d=>d.rows.flatMap(row=>d.cols.map((col,i)=>({id:row.id+'.'+col.id,editable:keyList(row.editable).includes(String(i+1)),key:String(row.key).split('|')[i]?.trim()??''})));
 export const words=d=>d.passage.trim().split(/\s+/).filter(Boolean);
@@ -82,8 +82,8 @@ export function assessmentCriteria(id,c) {
  return ['correct','incorrect'].map((endpoint,i)=>c.criteria.find(k=>k.endpoint===endpoint)
   ?? c.criteria.find(k=>!k.endpoint&&Number(k.percent)===(i===0?100:0))).filter(Boolean);
 }
-export function problem(id,c){
- const d=c.d;if(!c.title.trim())return 'Введите текст вопроса.';
+export function problem(id,c,{draft=false}={}){
+ const d=c.d;if(!draft&&!c.title.trim())return 'Введите текст вопроса.';
  if(!finite(c.points)||c.points<=0)return 'Проверьте баллы сложности.';
  if(c.opts.includes('visible')&&visibilityFormula(c.visibleWhen).error)return 'Проверьте формулу видимости.';
  if(c.opts.includes('validation')&&validationFormula(c.validation,'number',1).error)return 'Проверьте формулу валидации (например, value >= 1).';
@@ -91,16 +91,16 @@ export function problem(id,c){
  const numericError=numberIssue(id,'points',c.points,d)||numberIssue(id,'d',d,d)||numberIssue(id,'criteria',activeCriteria,d);
  if(numericError)return numericError;
  if(activeCriteria.some(k=>!k.name.trim()||!between(k.percent,0,100)))return 'Проверьте названия критериев и проценты.';
- for(const key of ['items','cols','rows','pairs','gaps','nodes','zones','steps','tests','vars'])if(d[key]&&(!d[key].length||d[key].some(x=>!String(x.label??'').trim())))return 'Заполните названия всех элементов.';
- if(d.items&&d.items.length<2)return 'Добавьте минимум два варианта.';
- if(singleChoice(id)&&d.items.filter(x=>x.key).length!==1||id==='multi'&&!d.items.some(x=>x.key))return 'Отметьте верные варианты.';
+ for(const key of ['items','cols','rows','pairs','gaps','nodes','zones','steps','tests','vars'])if(!(draft&&key==='items'&&optionChoice(id))&&d[key]&&(!d[key].length||d[key].some(x=>!String(x.label??'').trim())))return 'Заполните названия всех элементов.';
+ if(!draft&&d.items&&d.items.length<2)return 'Добавьте минимум два варианта.';
+ if(!draft&&(singleChoice(id)&&d.items.filter(x=>x.key).length!==1||id==='multi'&&!d.items.some(x=>x.key)))return 'Отметьте верные варианты.';
  if(id==='multi'){
   const limits=choiceCountLimits(d);
-  if(limits&&(limits.min>limits.max||!between(d.items.filter(x=>x.key).length,limits.min,limits.max)))return 'Проверьте ограничения количества ответов и правильные варианты.';
+  if(limits&&(limits.min>limits.max||(!draft||d.items.some(x=>x.key))&&!between(d.items.filter(x=>x.key).length,limits.min,limits.max)))return 'Проверьте ограничения количества ответов и правильные варианты.';
  }
  if(['file','audio','video'].includes(id)&&(!between(d.count,1,20)||!(d.mb>0)||('seconds' in d&&!(d.seconds>0))||!d.formats.trim()))return 'Проверьте форматы и ограничения файла.';
  if(id==='essay'&&hasEssayLimit(d)&&([d.min,d.max].some(n=>n!==''&&n!=null&&(!Number.isSafeInteger(Number(n))||Number(n)<0))||(finite(d.min)&&finite(d.max)&&Number(d.min)>Number(d.max))))return 'Проверьте ограничения объёма.';
- if(id==='image-choice'&&d.items.some(item=>!item.image))return 'Добавьте изображение к каждому варианту.';
+ if(!draft&&id==='image-choice'&&d.items.some(item=>!item.image))return 'Добавьте изображение к каждому варианту.';
  if(id==='scale'&&(!Number.isInteger(d.min)||!Number.isInteger(d.max)||d.min>=d.max||d.max-d.min>20||!between(d.from,d.min,d.max)||!between(d.to,d.from,d.max)))return 'Проверьте границы шкалы и принимаемый диапазон.';
  if(id==='calculated'){if(d.vars.some(v=>!/^\w+$/.test(v.label)||!(/^[a-zA-Z_]/.test(v.label))||!(v.step>0)||!finite(v.min)||!finite(v.max)||v.min>v.max)||new Set(d.vars.map(v=>v.label)).size!==d.vars.length||!(d.tolerance>=0))return 'Проверьте имена и диапазоны переменных.';
  try{arithmetic(d.expression,generate(d));}catch(e){return e.message}}
