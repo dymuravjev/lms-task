@@ -490,3 +490,10 @@
 .task-panel .master-drawer.is-docked{position:relative;left:auto;top:auto;bottom:auto;flex:0 0 clamp(190px,30cqw,330px);width:auto;min-width:0;margin:0 4px 8px 8px;z-index:1;animation:none}
 .task-panel .editor-main.has-docked-master .editor-canvas{padding:2px 12px 12px 8px;min-width:0}
 @media(max-width:760px){.task-panel .editor-toolbar .editor-tool-right{gap:0}.task-panel .editor-toolbar .editor-tool-right .icon-button{width:25px;height:28px}.task-panel .editor-toolbar .editor-tool-right .lms-kit-icon{width:20px;height:20px;font-size:20px}.task-panel .master-drawer.is-docked{flex-basis:clamp(135px,37cqw,220px);margin-left:4px}.task-panel .master-drawer.is-docked .drawer-heading{gap:3px}.task-panel .master-drawer.is-docked .drawer-heading h3{font-size:14px}.task-panel .master-drawer.is-docked .drawer-add{width:25px}.task-panel .master-drawer .ml__item--level-1{padding-left:18px}}
+
+/* v1.25.6 — C013: circular hover over ordinary right-toolbar commands. */
+.task-panel .right-rail > .icon-button:not(.close-top){position:relative;isolation:isolate}
+.task-panel .right-rail > .icon-button:not(.close-top)::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:transparent;pointer-events:none}
+.task-panel .right-rail > .icon-button:not(.close-top):is(:hover,:focus-visible){background:transparent;color:#34658B;border-radius:50%}
+.task-panel .right-rail > .icon-button:not(.close-top):is(:hover,:focus-visible)::before{background:#EFEFEF}
+.task-panel .right-rail > .icon-button.create-question:is(:hover,:focus-visible){color:#F6733C}

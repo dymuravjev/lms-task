@@ -286,3 +286,13 @@
 .reg-issued-menu{right:var(--reg-row-right);background:#fff}
 .reg-assignment-row:is(:hover,:focus-within,:has(.reg-issued-check:checked)) .reg-issued-menu{background:#F1F2F6}
 .reg-assignment-row .reg-issued-menu:hover{background:#E4E6EC}
+
+/* v1.25.6 — ordinary right-rail tool hover, consistent with the reference. */
+.reg-rail > .reg-command{position:relative;isolation:isolate}
+.reg-rail > .reg-command::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:transparent;pointer-events:none}
+.reg-rail > .reg-command:is(:hover,:focus-visible){background:transparent;color:#34658B;border-radius:50%}
+.reg-rail > .reg-command:is(:hover,:focus-visible)::before{background:#EFEFEF}
+.reg-rail > .reg-command:is(:hover,:focus-visible) .lms-kit-icon{color:inherit}
+.reg-rail .reg-small-tool:is(:hover,:focus-visible){background:#EFEFEF;color:#34658B}
+.reg-rail .reg-small-tool:is(:hover,:focus-visible) svg{color:inherit}
+.reg-rail .reg-small-tool[data-id="Звонок"]:is(:hover,:focus-visible)::after{background:currentColor}
