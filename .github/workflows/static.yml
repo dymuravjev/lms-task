@@ -1,43 +1,109 @@
-# Simple workflow for deploying static content to GitHub Pages
 name: Deploy static content to Pages
 
 on:
-  # Runs on pushes targeting the default branch
   push:
-    branches: ["main"]
-
-  # Allows you to run this workflow manually from the Actions tab
+    branches: [main, variant-a, variant-b]
+  repository_dispatch:
+    types: [publish-lms-pages]
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  # Single deploy job since we're just deploying
+  request-deployment:
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Request deployment from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=publish-lms-pages
+
   deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: sources/main
+          persist-credentials: false
+      - name: Checkout variant-a
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/variant-a
+          path: sources/variant-a
+          persist-credentials: false
+      - name: Checkout variant-b
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/variant-b
+          path: sources/variant-b
+          persist-credentials: false
+      - name: Assemble all three versions
+        shell: bash
+        run: |
+          for branch in main variant-a variant-b; do
+            target=site
+            if [[ "$branch" != main ]]; then
+              target="site/$branch"
+            fi
+            mkdir "$target"
+            git -C "sources/$branch" archive HEAD | tar --exclude=.github -xf - -C "$target"
+            test -s "$target/index.html"
+            revision=$(git -C "sources/$branch" rev-parse HEAD)
+            printf '%s %s\n' "$branch" "$revision" > "$target/pages-revision.txt"
+          done
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
-          path: '.'
+          path: site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+      - name: Verify the three public URLs
+        shell: bash
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          matches_public_file() {
+            curl --fail --silent --show-error --location --max-time 10 \
+              "$public_url$1?deploy=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" |
+              cmp -s "$target/$2" -
+          }
+
+          for branch in main variant-a variant-b; do
+            target=site
+            public_url="${PAGES_URL%/}/"
+            if [[ "$branch" != main ]]; then
+              target="site/$branch"
+              public_url="$public_url$branch/"
+            fi
+            for attempt in {1..12}; do
+              if matches_public_file pages-revision.txt pages-revision.txt &&
+                 matches_public_file '' index.html; then
+                printf 'Verified %s at %s\n' "$(cat "$target/pages-revision.txt")" "$public_url"
+                break
+              fi
+              if [[ "$attempt" == 12 ]]; then
+                printf 'Published files did not match %s\n' "$public_url" >&2
+                exit 1
+              fi
+              sleep 5
+            done
+          done
