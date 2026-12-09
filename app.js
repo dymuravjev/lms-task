@@ -102,11 +102,38 @@ const homeNav=[
   ['catalog','Каталог'],['documents','Документы'],['contacts','Контакты','94'],['meetings','Встречи'],
   ['calendar','Календарь',true],['student','Профиль'],['gear','Настройки']
 ];
-const accordionGlyphs={books:'e913',building:'e95a',courses:'e959',tasks:'e943',inbox:'e93c',people:'e938',student:'e970',client:'e96f',sales:'e926',money:'e936',catalog:'e930',documents:'e93e',contacts:'e928',meetings:'e979',calendar:'e94b',gear:'e92d'};
+const accordionGlyphs={books:'e913',building:'e95a',courses:'e959',tasks:'e943',registryTasks:'e93a',inbox:'e93c',people:'e938',student:'e970',client:'e96f',sales:'e926',money:'e936',catalog:'e930',documents:'e93e',contacts:'e928',meetings:'e979',calendar:'e94b',gear:'e92d'};
 
-const registryHomeNav=[['courses','Курсы'],['calendar','Занятия'],['tasks','Задания'],['inbox','Согласования'],['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['client','Клиенты'],['money','Деньги'],['catalog','Каталог'],['documents','Диск'],['books','База знаний'],['contacts','Контакты'],['meetings','Встречи'],['building','Помещения'],['calendar','Календарь',true],['profile','Профиль'],['gear','Настройки']];
-const homeNavItem=([icon,label,extra])=>`<button class="accordion__item" aria-label="${esc(label)}" ${label==='Задания'?'data-action="openTasks" title="Открыть раздел Задания"':'data-action="homeFeedback" data-id="'+esc(label)+'"'}><span class="accordion__icon" aria-hidden="true">${label==='Календарь'?'<span class="accordion-date-icon">7</span>':icon==='profile'&&window.RegistryAssets?.profile?'<img class="reg-account-avatar" src="'+window.RegistryAssets.profile+'" alt="">':accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon)}</span><span class="accordion__title">${label}</span>${extra===true?'<small class="accordion__extra">›</small>':extra?`<small class="accordion__extra">${extra}</small>`:''}</button>`;
-function homeAccordion(items){return items.map(homeNavItem).join('')}
+const registryHomeNav=[
+  ['courses','Курсы'],['calendar','Занятия'],['registryTasks','Задания'],['inbox','Входящие',[5,145]],
+  ['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['catalog','Каталог'],
+  ['documents','Документы'],['contacts','Контакты','1'],['meetings','Встречи'],['calendar','Календарь',true],
+  ['profile','Мельников Д.'],['gear','Настройки']
+];
+function homeNavItem([icon,label,extra],inRegistry){
+  const profile=icon==='profile';
+  const actions=label==='Задания'
+    ? 'data-action="openTasks" title="Открыть раздел Задания"'
+    : `data-action="homeFeedback" data-id="${esc(profile?'Профиль':label)}"`;
+  let glyph;
+  if(label==='Календарь'){
+    glyph=`<span class="accordion-date-icon">${inRegistry?9:7}</span>`;
+  }else if(profile&&window.RegistryAssets?.profile){
+    glyph=`<img class="reg-account-avatar" src="${window.RegistryAssets.profile}" alt="">`;
+  }else{
+    glyph=accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon);
+  }
+  let detail='';
+  if(Array.isArray(extra)){
+    detail=`<small class="accordion__extra"><span class="accordion__count--attention">${extra[0]}</span><span>${extra[1]}</span></small>`;
+  }else if(extra===true){
+    detail=inRegistry?'<span class="accordion__extra" aria-hidden="true"><i class="accordion__chevron"></i></span>':'<small class="accordion__extra">›</small>';
+  }else if(extra){
+    detail=`<small class="accordion__extra">${extra}</small>`;
+  }
+  return `<button class="accordion__item" aria-label="${esc(label)}" ${actions}><span class="accordion__icon" aria-hidden="true">${glyph}</span><span class="accordion__title">${esc(label)}</span>${detail}</button>`;
+}
+function homeAccordion(items){return items.map(item=>homeNavItem(item,items===registryHomeNav)).join('')}
 function homePage(){
  const weekdays=['пн','вт','ср','чт','пт','сб','вс'];
  return `<div class="lms-home" aria-label="Главная страница Saby LMS">
@@ -681,7 +708,7 @@ function renderModal(){document.querySelector('.modal-shade')?.remove();if(!moda
 function renderPop(){
   document.querySelector('.popover')?.remove();
   document.querySelector('.reg-all[data-action="regQuickFilterMenu"]')?.setAttribute('aria-expanded','false');
-  document.querySelectorAll('[data-action="progressiveAddMenu"]').forEach(el=>el.setAttribute('aria-expanded','false'));
+  document.querySelectorAll('[data-action="progressiveAddMenu"], [data-action="regIssuedMenu"][aria-expanded="true"]').forEach(el=>el.setAttribute('aria-expanded','false'));
   if(!pop)return;
   const el=document.createElement('div');
   if(pop.kind==='regQuickFilter'){
@@ -707,10 +734,17 @@ function renderPop(){
     el.style.left=Math.max(6,Math.min(pop.rect.left,innerWidth-w-7))+'px';el.style.top=(pop.rect.bottom+h+8<=innerHeight?pop.rect.bottom+4:Math.max(6,pop.rect.top-h-4))+'px';
     return;
   }
-  el.className='popover';el.innerHTML=pop.items.map(item=>item.title?`<div class="pop-title">${esc(item.title)}</div>`:`<button class="${item.danger?'danger':''}" data-action="${item.action}" data-id="${esc(item.id??'')}">${item.icon?ico(item.icon):''}${esc(item.label)}${item.mark?'<span class="mark">✓</span>':''}</button>`).join('');
-  document.body.append(el);let w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(6,Math.min(pop.rect.left,innerWidth-w-7))+'px';el.style.top=(pop.rect.bottom+h+8<=innerHeight?pop.rect.bottom+4:Math.max(6,pop.rect.top-h-4))+'px';
+  const issuedMenu=pop.kind==='regIssuedMenu';
+  if(issuedMenu){
+    if(!pop.anchor.isConnected){pop=null;return}
+    pop.anchor.setAttribute('aria-expanded','true');
+    el.setAttribute('role','menu');
+    el.setAttribute('aria-label','Команды строки');
+  }
+  el.className='popover';el.innerHTML=pop.items.map((item,index)=>item.title?`<div class="pop-title">${esc(item.title)}</div>`:`<button class="${item.danger?'danger':''}" data-action="${item.action}" data-id="${esc(item.id??'')}"${issuedMenu?` role="menuitem" tabindex="${index===0?0:-1}"`:''}>${item.icon?ico(item.icon):''}${esc(item.label)}${item.mark?'<span class="mark">✓</span>':''}</button>`).join('');
+  document.body.append(el);let w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(6,Math.min(issuedMenu?pop.rect.right-w:pop.rect.left,innerWidth-w-7))+'px';el.style.top=(pop.rect.bottom+h+8<=innerHeight?pop.rect.bottom+4:Math.max(6,pop.rect.top-h-4))+'px';
 }
-function showPop(el,items,kind='standard'){if(pop&&pop.anchor===el&&pop.kind===kind){pop=null;renderPop();return}const keyboard=el.matches(':focus-visible');pop={anchor:el,rect:el.getBoundingClientRect(),items,kind};renderPop();if(kind==='regQuickFilter'&&keyboard)document.querySelector('.reg-quick-filter .reg-quick-option.is-selected')?.focus({preventScroll:true});if(kind==='progressiveAdd'&&keyboard)document.querySelector('.progressive-add-menu [role="menuitem"]')?.focus({preventScroll:true})}
+function showPop(el,items,kind='standard'){if(pop&&pop.anchor===el&&pop.kind===kind){pop=null;renderPop();return}const keyboard=el.matches(':focus-visible');pop={anchor:el,rect:el.getBoundingClientRect(),items,kind};renderPop();if(kind==='regQuickFilter'&&keyboard)document.querySelector('.reg-quick-filter .reg-quick-option.is-selected')?.focus({preventScroll:true});if(['progressiveAdd','regIssuedMenu'].includes(kind)&&keyboard)document.querySelector('.popover [role="menuitem"]')?.focus({preventScroll:true})}
 function registryFilterItems(){const tab=registry.state.tab,options=tab==='catalog'?[['all','Все'],['topic2','Тесты и опросы'],['topic4','Контрольные работы'],['topic9','Практические задания'],['topic0','Английский язык']]:tab==='statistics'?[['all','Все'],['overdue','Просроченные'],['review','На проверке']]:[['all','Все'],['overdue','Просроченные'],['review','На проверке'],['issued','Выполнение'],['completed','Завершенные']];return [...options.map(([id,label])=>({label,action:'regFilter',id,mark:registry.state.filter===id})),...(registry.state.role==='student'?[{label:'Переключить мастер: курсы / статусы',action:'regStudentLayout'}]:[])]}
 function renderSide(){document.querySelector('.side-panel')?.remove();if(!panel)return;let content='';if(panel==='Переписка')content=`<p>Обсуждение задания</p>${data.comments.map(c=>`<div class="note">${esc(c)}</div>`).join('')}<form id="comment-form"><textarea name="comment" placeholder="Написать сообщение" rows="3" required></textarea><button class="primary-btn" style="margin-top:10px">Отправить</button></form>`;else if(panel==='Лента')content=data.log.length?data.log.map(l=>`<div class="panel-stat"><span>${esc(l.message)}</span><small>${esc(l.time)}</small></div>`).join(''):'<p>История действий появится после изменений.</p>';else if(panel==='Помощь')content='<p>Кликните «Вопросы», «Сравнение» или вариант в мастере. В конструкторе откройте содержание через полоски слева; выберите вопрос в дереве. Все изменения сохраняются только в текущем браузере.</p>';else if(panel==='Материалы')content='<p>Связанные материалы задания</p><img src="assets/grammar.jpg" style="width:100%;border-radius:8px" alt="English Grammar">';else content='<p>Демонстрационная панель. Функциональность уточняется при проектировании.</p>';let el=document.createElement('aside');el.className='side-panel';el.innerHTML=`<header><h2>${esc(panel)}</h2>${ib('x','closePanel','Закрыть')}</header>${content}`;document.body.append(el)}
 
@@ -739,7 +773,7 @@ document.addEventListener('click',e=>{
     case 'regCreate':{const t=registry.newTemplate();screenFill.registryCatalog='typical';openRegistryTemplate(t.id);return}
     case 'regFolder':showModal('registryFolder');return;
     case 'regOpenIssued':showModal('registryIssued',{issued:registry.getIssued(id)});return;
-    case 'regIssuedMenu':showPop(el,[{label:'Открыть задание',action:'regOpenIssued',id}]);return;
+    case 'regIssuedMenu':showPop(el,registry.issuedMenuItems(id),'regIssuedMenu');return;
     
     
     case 'regMoreGroups':registry.state.moreGroups=!registry.state.moreGroups;render();return;
@@ -888,7 +922,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(isConstructorView()&&preview&&t.matches('.canvas-answer')){const q=t.closest('.question-widget');if(q){answerSelection[Number(q.dataset.id)]=t.value;constructorUpdateProgress()}return}if(isProgressiveView()&&(t.hasAttribute('data-inline-title')||t.hasAttribute('data-inline-option'))){const q=getQ(t.dataset.inlineTitle||t.dataset.inlineOption);if(q){if(t.hasAttribute('data-inline-title')){q.title=t.value;document.querySelector('[data-action="progressiveQuestion"][data-id="'+q.id+'"] .ml__caption')?.replaceChildren(q.title||'Вопрос')}else{q.answers[Number(t.dataset.index)]=t.value;const mirror=t.parentElement.querySelector('[aria-hidden=true]');if(mirror)mirror.textContent=t.value||'Ответ'}syncCanvasConfig(q);persist()}return}if(e.target.id==='reg-search'){registry.state.search=e.target.value;registry.state.syntheticSearch=false;const current=screenFill[registry.screen()];if(current==='emptySearch'||current==='emptyFilter'){screenFill[registry.screen()]='typical';demoFill='typical'}backgroundRender();notifyFrame();return}if(e.target.id==='discussion-message'){const b=document.querySelector('.discussion-send');if(b)b.disabled=!e.target.value.trim()&&!attachmentName;}if(e.target.id==='search'){searchText=e.target.value;const detail=document.querySelector('.root-layout .detail');if(detail)detail.innerHTML=view==='comparison'?comparisonView():questionsView()}});
 document.addEventListener('change',e=>{const t=e.target;if(isConstructorView()){if(t.matches('[data-ctor-setting]')){constructorUpdateSetting(t.dataset.ctorSetting,t.type==='checkbox'?t.checked:t.value);return}if(t.matches('[data-ctor-font]')){constructorUpdateFont(t.dataset.ctorFont,t.value);return}if(t.matches('[data-ctor-color]')){constructorUpdateColor(t.dataset.ctorColor,t.value);return}if(t.matches('[data-ctor-extra]')){constructorUpdateExtra(t);return}}if(isConstructorView()&&e.target.matches('[data-constructor-title]')){const title=e.target.value.trim()||'Новое задание';change(()=>data.title=title,'Изменено название');document.querySelectorAll('[data-constructor-title]').forEach(x=>x.value=x.classList.contains('constructor-cover-title')&&title==='Новое задание'?'':title);return}if(e.target.matches('[data-stat-check]')){const key=e.target.dataset.statCheck;e.target.checked?registry.state.selectedStat.add(key):registry.state.selectedStat.delete(key);return}if(e.target.matches('[data-issued-check]')){const key=e.target.dataset.issuedCheck;e.target.checked?registry.state.selectedIssued.add(key):registry.state.selectedIssued.delete(key);return}if(e.target.hasAttribute('data-inline-title')||e.target.hasAttribute('data-inline-option')){if(isProgressiveView())return;const t=e.target,q=getQ(t.dataset.inlineTitle||t.dataset.inlineOption);if(q){change(()=>{if(t.hasAttribute('data-inline-title'))q.title=t.value;else q.answers[Number(t.dataset.index)]=t.value;syncCanvasConfig(q)},'Изменён вопрос');if(t.hasAttribute('data-inline-title'))document.querySelector('[data-action=showWidget][data-id="'+q.id+'"] .ml__caption')?.replaceChildren(q.title);else {const mirror=t.parentElement.querySelector('[aria-hidden=true]');if(mirror)mirror.textContent=t.value||'Вариант ответа';}}return}if(e.target.id==='discussion-file'){attachmentName=e.target.files?.[0]?.name||'';const label=document.querySelector('.attachment-name');if(label)label.textContent=attachmentName;const b=document.querySelector('.discussion-send');if(b)b.disabled=!attachmentName&&!document.querySelector('#discussion-message')?.value.trim();return}if(e.target.matches('[data-check-id]')){const id=Number(e.target.dataset.checkId);e.target.checked?checked.add(id):checked.delete(id);render()}});
-document.addEventListener('keydown',e=>{if(pop?.kind==='progressiveAdd'&&e.target.closest('.progressive-add-menu')&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...document.querySelectorAll('.progressive-add-menu [role="menuitem"]')];const at=items.indexOf(e.target);const next=e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;e.preventDefault();items.forEach((x,i)=>x.tabIndex=i===next?0:-1);items[next]?.focus();return}if(e.key==='Escape'){if(e.target.closest('.ia-edit'))return;if(widgetEditorSession){closeWidgetEditor();return}if(document.querySelector('.app-switcher')){document.querySelector('.app-switcher').remove();return}if(modal){modal=null;renderModal()}else if(pop){const anchor=['regQuickFilter','progressiveAdd'].includes(pop.kind)?pop.anchor:null;pop=null;renderPop();if(anchor?.isConnected)anchor.focus({preventScroll:true})}else if(panel){panel=null;renderSide()}else if(isConstructorView()&&constructorPanel){constructorPanel=null;render()}else if(masterOpen){masterOpen=false;masterDocked=false;render()}else if(preview){preview=false;render()}else if(cardOpen){closeTaskCard()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action],section.question-widget[data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены')}});
+document.addEventListener('keydown',e=>{if(['progressiveAdd','regIssuedMenu'].includes(pop?.kind)&&e.target.closest('.popover[role="menu"]')&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...document.querySelectorAll('.popover [role="menuitem"]')];const at=items.indexOf(e.target);const next=e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;e.preventDefault();items.forEach((x,i)=>x.tabIndex=i===next?0:-1);items[next]?.focus();return}if(e.key==='Escape'){if(e.target.closest('.ia-edit'))return;if(widgetEditorSession){closeWidgetEditor();return}if(document.querySelector('.app-switcher')){document.querySelector('.app-switcher').remove();return}if(modal){modal=null;renderModal()}else if(pop){const anchor=['regQuickFilter','progressiveAdd','regIssuedMenu'].includes(pop.kind)?pop.anchor:null;pop=null;renderPop();if(anchor?.isConnected)anchor.focus({preventScroll:true})}else if(panel){panel=null;renderSide()}else if(isConstructorView()&&constructorPanel){constructorPanel=null;render()}else if(masterOpen){masterOpen=false;masterDocked=false;render()}else if(preview){preview=false;render()}else if(cardOpen){closeTaskCard()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action],section.question-widget[data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены')}});
 document.addEventListener('submit',e=>{
  if(e.target.id==='discussion-form'){e.preventDefault();const f=new FormData(e.target);const msg=String(f.get('message')||'').trim()+(attachmentName?' · '+attachmentName:'');if(!msg.trim())return;if(tab==='chat'){change(()=>data.comments.push(msg),'Добавлено сообщение')}else{change(()=>log(msg));}attachmentName='';render();return}
 

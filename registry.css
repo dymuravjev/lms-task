@@ -121,8 +121,15 @@
 .reg-no-active strong{font-size:var(--font-font-size-font-size_xl);font-weight:var(--font-font-weight-regular)}.reg-no-active p{margin:18px 0 0}
 .reg-all-label{font-size:var(--font-font-size-font-size_xs);color:#8991a9;margin-bottom:4px}
 .lms-home.is-registry .sidebar .accordion__item{min-height:40px}.lms-home.is-registry .sidebar__top{margin-bottom:0}
-.lms-home.is-registry .home-ellipsis{display:none}
-.lms-home.is-registry .sidebar .accordion__item[aria-label="Занятия"]{display:none}
+@media(min-width:761px){
+ .lms-home.is-registry .sidebar:not(.sidebar--compact) .sidebar__top{margin-right:8px}
+ .lms-home.is-registry .sidebar:not(.sidebar--compact) .home-ellipsis{width:32px;gap:3px}
+ .lms-home.is-registry .sidebar:not(.sidebar--compact) .home-ellipsis i{width:4px;height:4px;background:#aec5e0}
+ .lms-home.is-registry .sidebar:not(.sidebar--compact) .accordion__extra{display:flex;align-items:center;gap:6px;padding-right:10px;color:#7694b8}
+}
+.lms-home.is-registry .sidebar__logo-name{font-weight:400;color:#0085f2}
+.lms-home.is-registry .accordion__count--attention{color:#cc3d00}
+.lms-home.is-registry .accordion__chevron{display:block;width:11px;height:11px;border:solid #aec5e0;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:4px}
 .reg-master .reg-available-filter:last-child{margin-bottom:0}
 @media(min-width:1280px){.registry-shell{--registry-master:clamp(258px,22vw,320px)}.reg-row-heading strong{max-width:none}.reg-search-tools{right:14px}.reg-assignment-list{padding-right:22px}.reg-stats-card{padding-right:20px}}
 @media(max-width:760px){.lms-home.is-registry{grid-template-columns:56px minmax(0,1fr)}.registry-shell{--registry-master:150px;--registry-rail:44px}.reg-search{width:170px}.reg-search-tools.reg-search-right{max-width:50%;width:auto}.reg-search-tools{right:4px}.reg-back{font-size:var(--font-font-size-font-size_m)}.registry-tabs .tabs__item{margin-left:4px;margin-right:4px;font-size:var(--font-font-size-font-size_s)}.reg-row-teacher{display:none}.reg-stat-table{min-width:670px}.reg-assignment-list{padding:4px 8px}.reg-template-open{padding:9px}.reg-books{gap:5px}.reg-books img{max-width:28%;height:auto}}
@@ -212,7 +219,7 @@
   background:#efefef;
 }
 /* Selected "Задания": reference-derived notebook and pencil SVG, compact blue marker. */
-.lms-home .sidebar .accordion__item[data-action="openTasks"] .accordion__icon {
+.lms-home:not(.is-registry) .sidebar .accordion__item[data-action="openTasks"] .accordion__icon {
   width:20px;height:20px;font-size:0;line-height:0;font-weight:400;
   background:url("assets/icons/tasks-accordion.svg?v=1.25.3") center / 20px 20px no-repeat;
 }
@@ -236,17 +243,22 @@
 /* v1.25.4 — full-width registry row hover and right-aligned collapsible groups. */
 .reg-assignment-list{--reg-row-left:20px;--reg-row-right:16px;padding-inline:var(--reg-row-left) var(--reg-row-right)}
 @media(min-width:1280px){.reg-assignment-list{--reg-row-right:22px}}
-/* Keep both controls in permanent side gutters, not on top of row data. */
 .reg-assignment-row{position:relative;margin-inline:calc(0px - var(--reg-row-left)) calc(0px - var(--reg-row-right));padding-inline:var(--reg-row-left) var(--reg-row-right);background:transparent;min-width:0}
-.reg-assignment-row:is(:hover,:focus-within),.reg-assignment-row:has(.reg-issued-check:checked){background:#F1F2F6}
-.reg-issued-check,.reg-issued-menu{position:absolute;z-index:1;opacity:0;pointer-events:none;margin:0}
+.reg-assignment-row{--reg-issued-hover:#f3f4f8}
+.reg-assignment-row:has(.reg-issued-check:checked){background:#f1f2f6}
+.reg-assignment-row:is(:hover,:focus-within,:has(.reg-issued-menu[aria-expanded="true"])){background:var(--reg-issued-hover)}
+.reg-issued-check,.reg-issued-actions{position:absolute;z-index:1;opacity:0;pointer-events:none;margin:0}
 .reg-issued-check{left:4px;top:10px;width:13px;height:13px;appearance:none;border:1px solid #D8DCE4;border-radius:4px;background:#FAFAFC;cursor:pointer}
 .reg-issued-check:checked{border-color:#0085F2;background:#0085F2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
-.reg-issued-menu{right:1px;bottom:1px;width:15px;height:20px;display:grid;place-items:center;padding:0;border:0;background:transparent;border-radius:3px;color:#656C87;cursor:pointer}
-.reg-issued-menu svg{display:block;fill:currentColor}
-.reg-issued-menu:hover{background:#E4E6EC;color:#313E78}
-.reg-assignment-row:is(:hover,:focus-within) :is(.reg-issued-check,.reg-issued-menu),.reg-assignment-row:has(.reg-issued-check:checked) .reg-issued-check{opacity:1;pointer-events:auto}
-.reg-issued-check:focus-visible,.reg-issued-menu:focus-visible,.reg-group-toggle:focus-visible{outline:1px solid #0085F2;outline-offset:1px}
+.reg-issued-actions{right:2px;bottom:0;display:flex;max-width:calc(100% - 22px);background:var(--reg-issued-hover)}
+.reg-issued-command{flex:0 1 36px;min-width:0;width:36px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:transparent;color:#656c87;cursor:pointer}
+.reg-issued-command svg{display:block;max-width:100%;fill:currentColor}
+.reg-issued-command.reg-issued-danger{color:#c2140a}
+.reg-issued-command.reg-issued-menu{flex-basis:24px;width:24px}
+.reg-issued-command:is(:hover,[aria-expanded="true"]){background:#e5e7ee}
+.reg-assignment-row:is(:hover,:focus-within,:has(.reg-issued-menu[aria-expanded="true"])) :is(.reg-issued-check,.reg-issued-actions),
+.reg-assignment-row .reg-issued-check:checked{opacity:1;pointer-events:auto}
+.reg-issued-check:focus-visible,.reg-issued-command:focus-visible,.reg-group-toggle:focus-visible{outline:1px solid #0085f2;outline-offset:-1px}
 .reg-master .reg-master-group{margin-right:7px}
 .reg-master .reg-master-group .reg-group-toggle{border:0;background:transparent;cursor:pointer;padding:0;justify-content:flex-end;gap:5px;color:#8991A9}
 .reg-master .reg-master-group .reg-group-toggle::before{content:"";height:1px;background:#ECECEC;flex:1;min-width:8px}
@@ -254,7 +266,11 @@
 .reg-master .reg-master-group .reg-group-toggle .ml__group-caption{font-size:var(--font-font-size-font-size_m);line-height:18px;white-space:nowrap;font-weight:var(--font-font-weight-regular)}
 .reg-group-chevron{width:12px;height:12px;flex:none;display:block}
 .reg-group-toggle[aria-expanded="false"] .reg-group-chevron{transform:rotate(180deg)}
-@media(hover:none){.reg-issued-check,.reg-issued-menu{opacity:1;pointer-events:auto}}
+@media(max-width:760px){.reg-issued-command:not(.reg-issued-menu){width:28px;flex-basis:28px}}
+@media(hover:none){
+ .reg-issued-check,.reg-issued-actions{opacity:1;pointer-events:auto}
+ .reg-assignment-row:not(:hover,:focus-within,:has(.reg-issued-menu[aria-expanded="true"])) .reg-issued-actions{background:#fff}
+}
 
 /* v1.25.5 — reference hover for statistical rows, folder glyph, overlay menu. */
 .reg-folder{color:#656C87}
@@ -278,10 +294,6 @@
 @media(max-width:760px){.reg-stat-table{min-width:calc(670px + var(--reg-stat-left) + var(--reg-stat-right))}}
 @media(hover:none){.reg-stat-check{opacity:1;pointer-events:auto}}
 
-/* Commands are painted on top of the information — no reserved command column. */
-.reg-issued-menu{right:var(--reg-row-right);background:#fff}
-.reg-assignment-row:is(:hover,:focus-within,:has(.reg-issued-check:checked)) .reg-issued-menu{background:#F1F2F6}
-.reg-assignment-row .reg-issued-menu:hover{background:#E4E6EC}
 
 /* v1.25.6 — ordinary right-rail tool hover, consistent with the reference. */
 .reg-rail > .reg-command{position:relative;isolation:isolate}
