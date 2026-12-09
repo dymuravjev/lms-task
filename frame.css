@@ -58,3 +58,7 @@
 @media(max-width:1200px){.scenarios-overlay .approval-layout{gap:0}.scenarios-overlay .approval-panel{position:fixed;top:0;right:0;bottom:0;width:min(300px,90vw);height:100%;z-index:50;box-shadow:-8px 0 22px #0002;display:none}.scenarios-overlay.scenarios-open .approval-panel{display:flex!important}.scenarios-overlay .scenario-toggle{top:8px;right:8px}}
 /* A hidden system panel must not cover the card close button in the full-screen working area. */
 .scenarios-hidden .scenario-toggle,.scenarios-overlay:not(.scenarios-open) .scenario-toggle{top:auto;right:auto;left:8px;bottom:8px}
+
+.registry-frame .df-card--scen[hidden],
+.registry-frame #action-heading[hidden],
+.registry-frame #action-options[hidden]{display:none}
