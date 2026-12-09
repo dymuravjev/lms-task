@@ -248,18 +248,15 @@
 .reg-assignment-row{--reg-issued-hover:#f3f4f8}
 .reg-assignment-row:has(.reg-issued-check:checked){background:#f1f2f6}
 .reg-assignment-row:is(:hover,:focus-within,:has(.reg-issued-menu[aria-expanded="true"])){background:var(--reg-issued-hover)}
-.reg-issued-check,.reg-issued-actions{position:absolute;z-index:1;opacity:0;pointer-events:none;margin:0}
+.reg-issued-check,.reg-issued-menu{position:absolute;z-index:1;opacity:0;pointer-events:none;margin:0}
 .reg-issued-check{left:4px;top:10px;width:13px;height:13px;appearance:none;border:1px solid #D8DCE4;border-radius:4px;background:#FAFAFC;cursor:pointer}
 .reg-issued-check:checked{border-color:#0085F2;background:#0085F2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
-.reg-issued-actions{right:2px;bottom:0;display:flex;max-width:calc(100% - 22px);background:var(--reg-issued-hover)}
-.reg-issued-command{flex:0 1 36px;min-width:0;width:36px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:transparent;color:#656c87;cursor:pointer}
-.reg-issued-command svg{display:block;max-width:100%;fill:currentColor;stroke:none}
-.reg-issued-command.reg-issued-danger{color:#c2140a}
-.reg-issued-command.reg-issued-menu{flex-basis:24px;width:24px}
-.reg-issued-command:is(:hover,[aria-expanded="true"]){background:#e5e7ee}
-.reg-assignment-row:is(:hover,:focus-within,:has(.reg-issued-menu[aria-expanded="true"])) :is(.reg-issued-check,.reg-issued-actions),
+.reg-issued-menu{right:2px;bottom:0;width:24px;height:24px;display:grid;place-items:center;padding:0;border:0;background:transparent;color:#656c87;cursor:pointer}
+.reg-issued-menu svg{display:block;fill:currentColor;stroke:none}
+.reg-issued-menu:is(:hover,:focus-visible,[aria-expanded="true"]){color:#1e5391}
+.reg-assignment-row:is(:hover,:focus-within,:has(.reg-issued-menu[aria-expanded="true"])) :is(.reg-issued-check,.reg-issued-menu),
 .reg-assignment-row .reg-issued-check:checked{opacity:1;pointer-events:auto}
-.reg-issued-check:focus-visible,.reg-issued-command:focus-visible,.reg-group-toggle:focus-visible{outline:1px solid #0085f2;outline-offset:-1px}
+.reg-issued-check:focus-visible,.reg-issued-menu:focus-visible,.reg-group-toggle:focus-visible{outline:1px solid #0085f2;outline-offset:-1px}
 .reg-master .reg-master-group{margin-right:7px}
 .reg-master .reg-master-group .reg-group-toggle{border:0;background:transparent;cursor:pointer;padding:0;justify-content:flex-end;gap:5px;color:#8991A9}
 .reg-master .reg-master-group .reg-group-toggle::before{content:"";height:1px;background:#ECECEC;flex:1;min-width:8px}
@@ -267,11 +264,7 @@
 .reg-master .reg-master-group .reg-group-toggle .ml__group-caption{font-size:var(--font-font-size-font-size_m);line-height:18px;white-space:nowrap;font-weight:var(--font-font-weight-regular)}
 .reg-group-chevron{width:12px;height:12px;flex:none;display:block}
 .reg-group-toggle[aria-expanded="false"] .reg-group-chevron{transform:rotate(180deg)}
-@media(max-width:760px){.reg-issued-command:not(.reg-issued-menu){width:28px;flex-basis:28px}}
-@media(hover:none){
- .reg-issued-check,.reg-issued-actions{opacity:1;pointer-events:auto}
- .reg-assignment-row:not(:hover,:focus-within,:has(.reg-issued-menu[aria-expanded="true"])) .reg-issued-actions{background:#fff}
-}
+@media(hover:none){.reg-issued-check,.reg-issued-menu{opacity:1;pointer-events:auto}}
 
 /* v1.25.5 — reference hover for statistical rows, folder glyph, overlay menu. */
 .reg-folder{color:#656C87}
