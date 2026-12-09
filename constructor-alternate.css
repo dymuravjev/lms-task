@@ -28,7 +28,7 @@
 .constructor-cover-shape{position:absolute;z-index:-1;left:-44px;top:-70px;width:390px;height:390px;border:104px solid #e9f6fd;border-radius:50%;border-left-color:transparent;transform:rotate(-43deg)}
 .constructor-cover-shape.shape-right{left:auto;right:-42px;top:-70px;transform:rotate(-43deg)}
 .constructor-cover-dot{position:absolute;z-index:-1;top:-72px;left:43%;width:132px;height:132px;background:#e9f6fd;border-radius:50%}
-.constructor-cover :is(input,h1){position:relative;width:100%;min-width:0;padding:2px 0;margin:0;color:#7497af;border:0;outline:0;background:transparent;font-size:var(--font-font-size-font-size_6xl);font-weight:var(--font-font-weight-regular);line-height:1.25}
+.constructor-cover :is(input,h1){position:relative;width:100%;min-width:0;padding:2px 0;margin:0;color:#000000;border:0;outline:0;background:transparent;font-size:var(--font-font-size-font-size_6xl);font-weight:var(--font-font-weight-regular);line-height:1.25}
 .constructor-cover input::placeholder{color:#8aabbf}
 .constructor-cover input:focus{box-shadow:0 1px #8299b9}
 .task-panel.is-alternate .constructor-form.section-card{max-width:none;width:100%;min-height:0;padding:12px 12px 16px;border-radius:8px;box-shadow:none;margin:0}
