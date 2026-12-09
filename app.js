@@ -37,6 +37,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const sections=ids=>[{id:'welcome',title:'Приветствие',kind:'welcome',questions:[],extras:[]},{id:'grammar',title:'Грамматика',kind:'grammar',questions:ids.filter(x=>x!==6),extras:[]},{id:'written',title:'Письменная часть',kind:'written',questions:ids.filter(x=>x===6),extras:[]},{id:'passed',title:'Итог: Сдал',kind:'passed',questions:[],extras:[]},{id:'failed',title:'Итог: Не сдал',kind:'failed',questions:[],extras:[]}];
 const initial=()=>({title:'Онлайн тест на уровень английского языка',threshold:10,max:38,questions:clone(seedQuestions),variants:[{id:1,title:'Вариант 1',method:'manual',sections:sections([1,2,6])},{id:2,title:'Вариант 2',method:'manual',sections:sections([3,4,5])},{id:3,title:'Вариант 3',method:'auto',sections:sections([1,4])},{id:4,title:'Вариант 4',method:'auto',sections:sections([2])}],published:false,comments:[],log:[]});
 const standaloneView = document.body.dataset.standaloneView;
+const isVariantACard = standaloneView === 'card';
 const alternateLayout = standaloneView === 'survey';
 const baseStore = 'lms-task/prototype/v1';
 const STORE = baseStore + (alternateLayout ? '/constructor' : standaloneView === 'card' ? '/variant-a' : '');
@@ -156,14 +157,37 @@ let progressiveContentsDocked=true,collapsedProgressiveVariants=new Set();
 const canvasAuthorMounts=[];
 let closeCanvasTypeMenu=()=>{};
 const screenFill={chat:(data.comments?.length?'typical':'first'),answers:'first',...(alternateLayout?{questions:'first'}:{})};
+const fillForScreen = screen => screenFill[isVariantACard && cardOpen ? 'questions' : screen] || 'typical';
 let constructorContentsOpen=true,constructorPanel=null,constructorFontExpanded=null,constructorColorExpanded=null,constructorForceStructure=false,constructorRightMode='docked',constructorLastPanel='shop',constructorRightTimer=null;
 const constructorCollapsed=new Set();
 const screenName=()=>!cardOpen?(backgroundPage==='tasks'?registry.screen():'home'):tab==='main'?view:tab;
 function restoreTypical(){if(demoFill==='typical'){typicalData=data;typicalUndo=undoStack;typicalRedo=redoStack}else{data=typicalData;undoStack=typicalUndo;redoStack=typicalRedo}demoFill='typical'}
 function currentRoute(){return !cardOpen?(standaloneView?'#closed':backgroundPage==='tasks'?registry.hash():'#home'):tab!=='main'?'#'+tab:view==='editor'?'#variant/'+variantId:'#'+view}
 function saveRoute(){history.replaceState(null,'',currentRoute())}
+const earlyAuthorPresets = {
+ first: [],
+ oneQuestion: [[1]],
+ twoQuestions: [[1, 2]],
+ twoQuestionVariants: [[1], [2]],
+};
+function applyVariantAAuthorPreset(variantQuestions) {
+ progressiveContentsDocked = true;
+ collapsedProgressiveVariants.clear();
+ data.questions = clone(seedQuestions.filter(question => variantQuestions.some(ids => ids.includes(question.id))));
+ data.variants = [];
+ data.progressive = {activeVariantId: null, firstDraft: blankAuthorQuestion(FIRST_DRAFT_ID)};
+ data.published = false;
+
+ for (const ids of variantQuestions) newAuthorVariant().sections[0].questions.push(...ids);
+ data.progressive.activeVariantId = data.variants[0]?.id ?? null;
+ if (data.variants.length) delete data.progressive.firstDraft;
+ selectedQ = data.questions[0]?.id ?? null;
+ widgetId = selectedQ ?? FIRST_DRAFT_ID;
+}
 function applyFill(screen,fill){
  restoreTypical();activeScreen=screen;demoFill=fill||'typical';screenFill[screen]=demoFill;
+ const variantACard = isVariantACard && cardOpen;
+ if (variantACard) screenFill.questions = demoFill;
  searchText='';filter='all';bulk=false;checked.clear();if(demoFill!=='typical'){data=clone(typicalData);undoStack=[];redoStack=[]}
  if(screen.startsWith('registry')){
    if(fill==='emptySearch'){registry.state.search='нет совпадений';registry.state.syntheticSearch=true}
@@ -171,8 +195,10 @@ function applyFill(screen,fill){
    if(fill==='emptyFilter'){registry.state.filter='review';registry.state.syntheticFilter=true}
    else if(registry.state.syntheticFilter){registry.state.filter='all';registry.state.syntheticFilter=false}
  }
- if(screen==='questions'){
-   if (fill === 'first') {
+ const earlyAuthorPreset = variantACard && Object.hasOwn(earlyAuthorPresets, fill);
+ if (earlyAuthorPreset) applyVariantAAuthorPreset(earlyAuthorPresets[fill]);
+ if(screen==='questions' || (variantACard && fill==='max')){
+   if (fill === 'first' && !earlyAuthorPreset) {
      progressiveContentsDocked = true;
      collapsedProgressiveVariants.clear();
      data.questions = [];
@@ -211,8 +237,8 @@ function applyFill(screen,fill){
    if(fill==='emptySearch')searchText='нет совпадений';
    if(fill==='emptyFilter'){data.questions.forEach(q=>q.verification='auto');filter='manual'}
  }
- if(screen==='comparison'){
-   if(fill==='first')data.variants=[];
+ if(screen==='comparison' || (variantACard && fill==='max')){
+   if(fill==='first' && !earlyAuthorPreset)data.variants=[];
    if(fill==='max'){for(let i=0;i<24;i++){const id=nextId(data.variants);data.variants.push({id,title:'Вариант '+id,method:i%2?'manual':'auto',sections:sections([1,2,3,4,5,6].filter(x=>getQ(x)))})}}
    if(fill==='emptySearch')searchText='нет совпадений';
    if(fill==='emptyFilter'){data.variants.forEach(v=>v.method='auto');filter='manual'}
@@ -227,7 +253,7 @@ function applyFill(screen,fill){
  if(screen==='chat'){if(fill==='first')data.comments=[];if(fill==='max')data.comments=Array.from({length:26},(_,i)=>['Проверим формулировку вопроса и варианты ответов.','Обновила материалы к грамматике.','Согласен, можно подготовить следующий вариант.'][i%3]+' ('+(i+1)+')')}
  if(screen==='feed'){if(fill==='first')data.log=[];if(fill==='max')data.log=Array.from({length:25},(_,i)=>({message:['Изменены параметры задания','Добавлен вопрос в банк','Обновлён вариант','Сохранены изменения'][i%4],time:'12:'+String(58-i).padStart(2,'0')}))}
 }
-function switchDemoScreen(){const screen=screenName();if(activeScreen===screen)return;restoreTypical();if(screen==='editor'&&getV()){if(!getV().sections.some(s=>s.id===sectionId))sectionId=getV().sections[0].id;widgetId=getS()?.questions[0]||null}applyFill(screen,screenFill[screen]||'typical')}
+function switchDemoScreen(){const screen=screenName();if(activeScreen===screen)return;restoreTypical();if(screen==='editor'&&getV()){if(!getV().sections.some(s=>s.id===sectionId))sectionId=getV().sections[0].id;widgetId=getS()?.questions[0]||null}applyFill(screen,fillForScreen(screen))}
 function readRoute(){
  restoreTypical();panel=null;modal=null;pop=null;constructorPanel=null;constructorRightMode='docked';preview=false;masterOpen=false;masterDocked=false;cardExpanded=false;
  let hash = location.hash;
@@ -254,7 +280,7 @@ function readRoute(){
  if(m&&data.variants.some(v=>v.id===Number(m[1]))){view='editor';variantId=Number(m[1]);sectionId=getV().sections.some(s=>s.id==='grammar')?'grammar':getV().sections[0].id;widgetId=getS().questions[0]||null;tab='main'}
  else if(['#answers','#statistics','#chat','#feed','#settings'].includes(hash)){if(view==='editor'&&!getV())view='questions';tab=hash==='#feed'?'settings':hash.slice(1)}
  else{view=hash==='#comparison'?'comparison':'questions';tab='main'}
- applyFill(screenName(),screenFill[screenName()]||'typical');editorBaseline=view==='editor'||isConstructorView()?clone(data):null
+ applyFill(screenName(),fillForScreen(screenName()));editorBaseline=view==='editor'||isConstructorView()?clone(data):null
 }
 function goRegistry(){
  closeWidgetEditor();backgroundPage='tasks';const h=registry.hash();if(location.hash===h){readRoute();render()}else location.hash=h
@@ -288,9 +314,11 @@ function setCardTab(id){if(alternateLayout)return;closeWidgetEditor();if(id==='f
 window.addEventListener('hashchange',()=>{closeWidgetEditor();readRoute();render()});readRoute();
 function taskTab(id,title,icon){const selected=tab===id;return `<button class="tabs__item ${id==='main'?'tabs__item--main':''} ${selected?'is-selected':''}" role="tab" aria-selected="${selected}" title="${esc(title)}" aria-label="${esc(title)}" data-action="tab" data-id="${id}">${icon?`<span class="tabs__icon">${ico(icon)}</span>`:`<span class="tabs__caption" data-caption="${esc(title)}">${esc(title)}</span>`}</button>`}
 function header(){return `<header class="app-header"><div class="header-top"><button class="threshold" data-action="threshold" title="Настроить порог сдачи"><span>Порог сдачи</span><span class="value">${data.threshold} из ${data.max} баллов</span></button><div class="header-actions"><button class="publish ${data.published?'is-published':''}" data-action="publish">${data.published?'Опубликовано':'Опубликовать'}</button><button class="btn-save" data-action="save" aria-label="Сохранить" title="Сохранить">${ico('check')}</button></div></div><div class="tabs tabs--size-4xl tabs--no-border tabs--padding-null task-tabs" role="tablist" aria-label="Вкладки задания">${taskTab('main',templateTitle||data.title)}<span class="tabs__space"></span>${taskTab('answers','Ответы')}${taskTab('statistics','Аналитика')}${taskTab('chat','Переписка','chat')}${taskTab('settings','Настройки задания','sliders')}</div></header>`}
-function rail(){let editor=view==='editor'&&tab==='main';return `<aside class="right-rail" aria-label="Команды карточки">${ib('x','closeCard','Закрыть карточку','close-top')}${editor?`${ib('plus','addQuestion','Добавить вопрос','create-question')}${ib('db','bank','Из банка')}${ib('layers','widgets','Виджеты')}<div class="rail-gap"></div>`:''}${ib('gear','settings','Настройки задания')}${ib('chart','tab','Аналитика','','statistics')}${ib('bulk','bulk','Массовые операции',bulk?'is-active':'')}${ib('cards','panel','Связанные материалы','','Материалы')}${ib('flag','panel','Отметки','','Отметки')}${ib('magic','generateVariant','Сгенерировать вариант')}${ib('link','share','Ссылка на задание')}<button class="help" data-action="panel" data-id="Помощь" title="Помощь" aria-label="Помощь">?</button></aside>`}
+function rail(){let editor=view==='editor'&&tab==='main';return `<aside class="right-rail" aria-label="Команды карточки">${isVariantACard?'<div class="card-rail-spacer" aria-hidden="true"></div>':ib('x','closeCard','Закрыть карточку','close-top')}${editor?`${ib('plus','addQuestion','Добавить вопрос','create-question')}${ib('db','bank','Из банка')}${ib('layers','widgets','Виджеты')}<div class="rail-gap"></div>`:''}${ib('gear','settings','Настройки задания')}${ib('chart','tab','Аналитика','','statistics')}${ib('bulk','bulk','Массовые операции',bulk?'is-active':'')}${ib('cards','panel','Связанные материалы','','Материалы')}${ib('flag','panel','Отметки','','Отметки')}${ib('magic','generateVariant','Сгенерировать вариант')}${ib('link','share','Ссылка на задание')}<button class="help" data-action="panel" data-id="Помощь" title="Помощь" aria-label="Помощь">?</button></aside>`}
 const filterNames={all:'Все',auto:'Автоматически',manual:'Вручную',easy:'Лёгкие',medium:'Средние',hard:'Сложные'};
-function searchBar(){return `<div class="search-tools"><div class="search-box"><input id="search" aria-label="Поиск" placeholder="Найти" autocomplete="off" value="${esc(searchText)}"><button class="search-chip" data-action="filterMenu">${esc(filterNames[filter]||'Все')}</button></div>${ib('filter','filterMenu','Фильтр','filter-button')}</div>`}
+function searchBar(){return `<div class="search-tools"><div class="search-box"><input id="search" aria-label="Поиск" placeholder="Найти" autocomplete="off" value="${esc(searchText)}"><button class="search-chip" data-action="filterMenu">${esc(filterNames[filter]||'Все')}</button></div>${isVariantACard
+  ? '<button type="button" class="icon-button filter-button task-filter-button" data-action="filterMenu" title="Фильтр" aria-label="Фильтр"><span class="task-filter-icon" aria-hidden="true"></span></button>'
+  : ib('filter','filterMenu','Фильтр','filter-button')}</div>`}
 function masterItem(title,action,id,selected=false,count=null,icon=null){
  return `<button class="ml__item ${selected?'is-selected':''}" ${selected?'aria-current="true"':''} data-action="${action}" data-id="${esc(id)}"><span class="ml__caption task-variant-caption"><span>${esc(title)}</span>${icon?`<span class="ml__icon">${ico(icon)}</span>`:''}</span>${count!==null?`<span class="ml__counter"><span class="ml__count">${count}</span></span>`:''}</button>`
 }
@@ -892,7 +920,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(isConstructorView()&&preview&&t.matches('.canvas-answer')){const q=t.closest('.question-widget');if(q){answerSelection[Number(q.dataset.id)]=t.value;constructorUpdateProgress()}return}if(isProgressiveView()&&(t.hasAttribute('data-inline-title')||t.hasAttribute('data-inline-option'))){const q=getQ(t.dataset.inlineTitle||t.dataset.inlineOption);if(q){if(t.hasAttribute('data-inline-title')){q.title=t.value;document.querySelector('[data-action="progressiveQuestion"][data-id="'+q.id+'"] .ml__caption')?.replaceChildren(q.title||'Вопрос')}else{q.answers[Number(t.dataset.index)]=t.value;const mirror=t.parentElement.querySelector('[aria-hidden=true]');if(mirror)mirror.textContent=t.value||'Ответ'}syncCanvasConfig(q);persist()}return}if(e.target.id==='reg-search'){registry.state.search=e.target.value;registry.state.syntheticSearch=false;const current=screenFill[registry.screen()];if(current==='emptySearch'||current==='emptyFilter'){screenFill[registry.screen()]='typical';demoFill='typical'}backgroundRender();notifyFrame();return}if(e.target.id==='discussion-message'){const b=document.querySelector('.discussion-send');if(b)b.disabled=!e.target.value.trim()&&!attachmentName;}if(e.target.id==='search'){searchText=e.target.value;const detail=document.querySelector('.root-layout .detail');if(detail)detail.innerHTML=view==='comparison'?comparisonView():questionsView()}});
 document.addEventListener('change',e=>{const t=e.target;if(isConstructorView()){if(t.matches('[data-ctor-setting]')){constructorUpdateSetting(t.dataset.ctorSetting,t.type==='checkbox'?t.checked:t.value);return}if(t.matches('[data-ctor-font]')){constructorUpdateFont(t.dataset.ctorFont,t.value);return}if(t.matches('[data-ctor-color]')){constructorUpdateColor(t.dataset.ctorColor,t.value);return}if(t.matches('[data-ctor-extra]')){constructorUpdateExtra(t);return}}if(isConstructorView()&&e.target.matches('[data-constructor-title]')){const title=e.target.value.trim()||'Новое задание';change(()=>data.title=title,'Изменено название');document.querySelectorAll('[data-constructor-title]').forEach(x=>x.value=x.classList.contains('constructor-cover-title')&&title==='Новое задание'?'':title);return}if(e.target.matches('[data-stat-check]')){const key=e.target.dataset.statCheck;e.target.checked?registry.state.selectedStat.add(key):registry.state.selectedStat.delete(key);return}if(e.target.matches('[data-issued-check]')){const key=e.target.dataset.issuedCheck;e.target.checked?registry.state.selectedIssued.add(key):registry.state.selectedIssued.delete(key);return}if(e.target.hasAttribute('data-inline-title')||e.target.hasAttribute('data-inline-option')){if(isProgressiveView())return;const t=e.target,q=getQ(t.dataset.inlineTitle||t.dataset.inlineOption);if(q){change(()=>{if(t.hasAttribute('data-inline-title'))q.title=t.value;else q.answers[Number(t.dataset.index)]=t.value;syncCanvasConfig(q)},'Изменён вопрос');if(t.hasAttribute('data-inline-title'))document.querySelector('[data-action=showWidget][data-id="'+q.id+'"] .ml__caption')?.replaceChildren(q.title);else {const mirror=t.parentElement.querySelector('[aria-hidden=true]');if(mirror)mirror.textContent=t.value||'Вариант ответа';}}return}if(e.target.id==='discussion-file'){attachmentName=e.target.files?.[0]?.name||'';const label=document.querySelector('.attachment-name');if(label)label.textContent=attachmentName;const b=document.querySelector('.discussion-send');if(b)b.disabled=!attachmentName&&!document.querySelector('#discussion-message')?.value.trim();return}if(e.target.matches('[data-check-id]')){const id=Number(e.target.dataset.checkId);e.target.checked?checked.add(id):checked.delete(id);render()}});
-document.addEventListener('keydown',e=>{if(pop?.kind==='progressiveAdd'&&e.target.closest('.progressive-add-menu')&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...document.querySelectorAll('.progressive-add-menu [role="menuitem"]')];const at=items.indexOf(e.target);const next=e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;e.preventDefault();items.forEach((x,i)=>x.tabIndex=i===next?0:-1);items[next]?.focus();return}if(e.key==='Escape'){if(e.target.closest('.ia-edit'))return;if(widgetEditorSession){closeWidgetEditor();return}if(document.querySelector('.app-switcher')){document.querySelector('.app-switcher').remove();return}if(modal){modal=null;renderModal()}else if(pop){const anchor=['regQuickFilter','progressiveAdd'].includes(pop.kind)?pop.anchor:null;pop=null;renderPop();if(anchor?.isConnected)anchor.focus({preventScroll:true})}else if(panel){panel=null;renderSide()}else if(isConstructorView()&&constructorPanel){constructorPanel=null;render()}else if(masterOpen){masterOpen=false;masterDocked=false;render()}else if(preview){preview=false;render()}else if(cardOpen){closeTaskCard()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action],section.question-widget[data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены')}});
+document.addEventListener('keydown',e=>{if(pop?.kind==='progressiveAdd'&&e.target.closest('.progressive-add-menu')&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...document.querySelectorAll('.progressive-add-menu [role="menuitem"]')];const at=items.indexOf(e.target);const next=e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;e.preventDefault();items.forEach((x,i)=>x.tabIndex=i===next?0:-1);items[next]?.focus();return}if(e.key==='Escape'){if(e.target.closest('.ia-edit'))return;if(widgetEditorSession){closeWidgetEditor();return}if(document.querySelector('.app-switcher')){document.querySelector('.app-switcher').remove();return}if(modal){modal=null;renderModal()}else if(pop){const anchor=['regQuickFilter','progressiveAdd'].includes(pop.kind)?pop.anchor:null;pop=null;renderPop();if(anchor?.isConnected)anchor.focus({preventScroll:true})}else if(panel){panel=null;renderSide()}else if(isConstructorView()&&constructorPanel){constructorPanel=null;render()}else if(masterOpen){masterOpen=false;masterDocked=false;render()}else if(preview){preview=false;render()}else if(cardOpen&&!isVariantACard){closeTaskCard()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action],section.question-widget[data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены')}});
 document.addEventListener('submit',e=>{
  if(e.target.id==='discussion-form'){e.preventDefault();const f=new FormData(e.target);const msg=String(f.get('message')||'').trim()+(attachmentName?' · '+attachmentName:'');if(!msg.trim())return;if(tab==='chat'){change(()=>data.comments.push(msg),'Добавлено сообщение')}else{change(()=>log(msg));}attachmentName='';render();return}
 
@@ -917,7 +945,17 @@ document.addEventListener('submit',e=>{
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=='lms-control')return;
  const {action,value}=e.data;
- if(action==='fill'){closeWidgetEditor();modal=null;pop=null;panel=null;applyFill(screenName(),value);if(view==='editor'||isConstructorView())editorBaseline=clone(data);render()}
+ if(action==='fill'){
+   closeWidgetEditor();modal=null;pop=null;panel=null;
+   if (isVariantACard && cardOpen && screenName() === 'editor' && value === 'first') {
+     screenFill.questions = value;
+     navigate('questions');
+     return;
+   }
+   applyFill(screenName(),value);
+   if(view==='editor'||isConstructorView())editorBaseline=clone(data);
+   render();
+ }
  else if(action==='entry'){
    if(value==='home'){navigate('home');return}
    if(value.startsWith('registry')){
@@ -927,7 +965,7 @@ window.addEventListener('message',e=>{
       goRegistry();return
    }
    if(value==='questions'||value==='comparison'){navigate(value);return}if(value==='settings'&&isConstructorView()){constructorPanel='settings';render();return}
-   if(value==='editor'){restoreTypical();const v=data.variants[0];if(v)navigate('editor',v.id);else{navigate('questions');toast('Сначала создайте вариант')}return}
+   if(value==='editor'){if(!isVariantACard)restoreTypical();const v=data.variants[0];if(v)navigate('editor',v.id);else{navigate('questions');toast('Сначала создайте вариант')}return}
    setCardTab(value)
  }else if(action==='role'){
    if (standaloneView === 'card' && cardOpen) return;
