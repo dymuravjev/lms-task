@@ -3,7 +3,7 @@ import {mountInlineAuthor} from './widget-editor/inline-author.mjs';
 import {makeConfig,optionChoice,singleChoice,multipleChoice,visibleTypes} from './widget-editor/question-catalog.mjs';
 import {toolbarType,installTypeNavigation} from './widget-editor/type-navigation.mjs';
 import {freshRow} from './widget-editor/question-author.mjs';
-import {constructorDesign,constructorStyleVars,designDefaults,COLOR_DEFAULTS,FONT_CHOICES,FONT_ROLES,EXTRA_LABELS,safeMediaUrl,renderConstructorPanel,renderConstructorExtra} from './constructor-panels.mjs?v=1.25.18';
+import {constructorDesign,constructorStyleVars,designDefaults,COLOR_DEFAULTS,FONT_CHOICES,FONT_ROLES,EXTRA_LABELS,safeMediaUrl,renderConstructorPanel,renderConstructorExtra} from './constructor-panels.mjs?v=1.25.18-r2';
 
 // C003 / C006 / C008 / C009 / C010 / C013 / C015 / C016 / C017.
 // UI prototype, independent of backend. All mutable demo data stay in this browser.
@@ -254,7 +254,7 @@ const CTOR_RSB_TABS=[['shop','Магазин виджетов','eadd'],['bank','
 function constructorRail(){
  const tab=(key,label,glyph)=>'<button type="button" class="rsb__item '+(key==='shop'?'rsb__item--shop ':'')+(constructorPanel===key?'is-active':'')+'" data-rsb-tab="'+key+'" data-action="constructorPanel" data-id="'+key+'" aria-pressed="'+(constructorPanel===key)+'" aria-label="'+label+'" title="'+label+'"><span class="rsb__icon" aria-hidden="true">&#x'+glyph+';</span></button>';
  const collapse=constructorRightMode==='docked'&&!!constructorPanel,label=collapse?'Свернуть панель':'Развернуть панель';
- return '<div class="rsb__bar constructor-rail" aria-label="Команды конструктора"><div class="rsb__items">'+CTOR_RSB_TABS.map(([k,l,g])=>tab(k,l,g)).join('')+'<button class="rsb__item ctor-more" data-action="constructorMore" aria-label="Другие действия" title="Другие действия"><span class="rsb__icon" aria-hidden="true">&#xe6d5;</span></button></div><div class="rsb__dock" data-action="constructorDockRight"><button type="button" class="btn btn--filled btn--style-pale btn--size-xl btn--icon" aria-label="'+label+'" title="'+label+'"><span class="btn__icon" aria-hidden="true">&#x'+(collapse?'ebfb':'ebfa')+';</span></button></div><div class="rsb__informers"><button type="button" class="rsb__help" data-action="panel" data-id="Помощь" title="Помощь" aria-label="Помощь">?</button></div></div>';
+ return '<div class="rsb__bar constructor-rail" aria-label="Команды конструктора"><div class="rsb__items">'+CTOR_RSB_TABS.map(([k,l,g])=>tab(k,l,g)).join('')+'<button class="rsb__item ctor-more" data-action="constructorMore" aria-label="Другие действия" title="Другие действия"><span class="rsb__icon" aria-hidden="true" style="transform:rotate(90deg)">&#xeab4;</span></button></div><div class="rsb__dock" data-action="constructorDockRight"><button type="button" class="btn btn--filled btn--style-pale btn--size-xl btn--icon" aria-label="'+label+'" title="'+label+'"><span class="btn__icon" aria-hidden="true">&#x'+(collapse?'ebfa':'ebfb')+';</span></button></div><div class="rsb__informers"><button type="button" class="rsb__help" data-action="panel" data-id="Помощь" title="Помощь" aria-label="Помощь">?</button></div></div>';
 }
 function constructorRightSidebar(s){
  if(constructorPanel)constructorLastPanel=constructorPanel;
