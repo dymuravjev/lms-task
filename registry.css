@@ -127,6 +127,7 @@
  .lms-home.is-registry .sidebar:not(.sidebar--compact) .home-ellipsis i{width:4px;height:4px;background:#aec5e0}
  .lms-home.is-registry .sidebar:not(.sidebar--compact) .accordion__extra{display:flex;align-items:center;gap:6px;padding-right:10px;color:#7694b8}
 }
+.lms-home.is-registry .sidebar__logo{font-size:20px}
 .lms-home.is-registry .sidebar__logo-name{font-weight:400;color:#0085f2}
 .lms-home.is-registry .accordion__count--attention{color:#cc3d00}
 .lms-home.is-registry .accordion__chevron{display:block;width:11px;height:11px;border:solid #aec5e0;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:4px}
