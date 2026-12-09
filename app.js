@@ -103,11 +103,38 @@ const homeNav=[
   ['catalog','Каталог'],['documents','Документы'],['contacts','Контакты','94'],['meetings','Встречи'],
   ['calendar','Календарь',true],['student','Профиль'],['gear','Настройки']
 ];
-const accordionGlyphs={books:'e913',building:'e95a',courses:'e959',tasks:'e943',inbox:'e93c',people:'e938',student:'e970',client:'e96f',sales:'e926',money:'e936',catalog:'e930',documents:'e93e',contacts:'e928',meetings:'e979',calendar:'e94b',gear:'e92d'};
+const accordionGlyphs={books:'e913',building:'e95a',courses:'e959',tasks:'e943',registryTasks:'e93a',inbox:'e93c',people:'e938',student:'e970',client:'e96f',sales:'e926',money:'e936',catalog:'e930',documents:'e93e',contacts:'e928',meetings:'e979',calendar:'e94b',gear:'e92d'};
 
-const registryHomeNav=[['courses','Курсы'],['calendar','Занятия'],['tasks','Задания'],['inbox','Согласования'],['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['client','Клиенты'],['money','Деньги'],['catalog','Каталог'],['documents','Диск'],['books','База знаний'],['contacts','Контакты'],['meetings','Встречи'],['building','Помещения'],['calendar','Календарь',true],['profile','Профиль'],['gear','Настройки']];
-const homeNavItem=([icon,label,extra])=>`<button class="accordion__item" aria-label="${esc(label)}" ${label==='Задания'?'data-action="openTasks" title="Открыть раздел Задания"':'data-action="homeFeedback" data-id="'+esc(label)+'"'}><span class="accordion__icon" aria-hidden="true">${label==='Календарь'?'<span class="accordion-date-icon">7</span>':icon==='profile'&&window.RegistryAssets?.profile?'<img class="reg-account-avatar" src="'+window.RegistryAssets.profile+'" alt="">':accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon)}</span><span class="accordion__title">${label}</span>${extra===true?'<small class="accordion__extra">›</small>':extra?`<small class="accordion__extra">${extra}</small>`:''}</button>`;
-function homeAccordion(items){return items.map(homeNavItem).join('')}
+const registryHomeNav=[
+  ['courses','Курсы'],['calendar','Занятия'],['registryTasks','Задания'],['inbox','Входящие',[5,145]],
+  ['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['catalog','Каталог'],
+  ['documents','Документы'],['contacts','Контакты','1'],['meetings','Встречи'],['calendar','Календарь',true],
+  ['profile','Мельников Д.'],['gear','Настройки']
+];
+function homeNavItem([icon,label,extra],inRegistry){
+  const profile=icon==='profile';
+  const actions=label==='Задания'
+    ? 'data-action="openTasks" title="Открыть раздел Задания"'
+    : `data-action="homeFeedback" data-id="${esc(profile?'Профиль':label)}"`;
+  let glyph;
+  if(label==='Календарь'){
+    glyph=`<span class="accordion-date-icon">${inRegistry?9:7}</span>`;
+  }else if(profile&&window.RegistryAssets?.profile){
+    glyph=`<img class="reg-account-avatar" src="${window.RegistryAssets.profile}" alt="">`;
+  }else{
+    glyph=accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon);
+  }
+  let detail='';
+  if(Array.isArray(extra)){
+    detail=`<small class="accordion__extra"><span class="accordion__count--attention">${extra[0]}</span><span>${extra[1]}</span></small>`;
+  }else if(extra===true){
+    detail=inRegistry?'<span class="accordion__extra" aria-hidden="true"><i class="accordion__chevron"></i></span>':'<small class="accordion__extra">›</small>';
+  }else if(extra){
+    detail=`<small class="accordion__extra">${extra}</small>`;
+  }
+  return `<button class="accordion__item" aria-label="${esc(label)}" ${actions}><span class="accordion__icon" aria-hidden="true">${glyph}</span><span class="accordion__title">${esc(label)}</span>${detail}</button>`;
+}
+function homeAccordion(items){return items.map(item=>homeNavItem(item,items===registryHomeNav)).join('')}
 function homePage(){
  const weekdays=['пн','вт','ср','чт','пт','сб','вс'];
  return `<div class="lms-home" aria-label="Главная страница Saby LMS">

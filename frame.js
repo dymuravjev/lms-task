@@ -1,5 +1,6 @@
 'use strict';
 const frame=document.getElementById('stage'),holder=document.getElementById('stage-holder');
+const scenarioToggle = document.getElementById('toggle-scenarios');
 const devices = {
  auto: {label: 'Adaptiv'},
  monitor: {w: 1600, h: 900, label: '1600 × 900'},
@@ -77,9 +78,12 @@ function fit() {
   button.setAttribute('aria-pressed', String(selected));
  });
  const expanded = overlay ? document.body.classList.contains('scenarios-open') : !hidden;
- document.querySelector('#toggle-scenarios').setAttribute('aria-expanded', String(expanded));
+ const toggleLabel = expanded ? 'Скрыть вспомогательную область' : 'Показать вспомогательную область';
+ scenarioToggle.setAttribute('aria-expanded', String(expanded));
+ scenarioToggle.setAttribute('aria-label', toggleLabel);
+ scenarioToggle.title = toggleLabel;
 }
-document.querySelector('#toggle-scenarios').addEventListener('click', () => {
+scenarioToggle.addEventListener('click', () => {
  const panelState = innerWidth <= 1200 ? 'scenarios-open' : 'scenarios-hidden';
  document.body.classList.toggle(panelState);
  fit();
