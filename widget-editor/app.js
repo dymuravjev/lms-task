@@ -846,7 +846,7 @@ collectBankMaterials=mountBank(switchQuestionType,{
 function fromLms(q,kind){
  const legacy=Object.hasOwn(TYPES,kind);
  const base=legacy?emptyDefaults(kind):makeConfig(kind,'first');
- if(q?.widgetConfig&&q.type===kind)return clone(q.widgetConfig);
+ if(q?.widgetConfig&&q.type===kind){const config=clone(q.widgetConfig);if(kind==='multi'&&config.d)config.d.multiple=true;return config;}
  if(!q)return base;
  if(q.type!==kind&&!(['single','multi','image-choice'].includes(q.type)&&['single','multi','image-choice'].includes(kind)))q={...q,answers:[],correct:-1};
  const title=q.title||'',description=q.description||'',auto=q.verification!=='manual',points=Number(q.points)||1;

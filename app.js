@@ -1,6 +1,7 @@
 'use strict';
 import {mountInlineAuthor} from './widget-editor/inline-author.mjs';
-import {makeConfig,optionChoice,singleChoice} from './widget-editor/question-catalog.mjs';
+import {makeConfig,optionChoice,singleChoice,multipleChoice,visibleTypes} from './widget-editor/question-catalog.mjs';
+import {toolbarType,installTypeNavigation} from './widget-editor/type-navigation.mjs';
 import {freshRow} from './widget-editor/question-author.mjs';
 
 // C003 / C006 / C008 / C009 / C010 / C013 / C015 / C016 / C017.
@@ -20,7 +21,7 @@ const ico=name=>kitCommand(name)||`<svg aria-hidden="true" viewBox="0 0 24 24">$
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ib=(icon,action,label,extra='',id='')=>`<button type="button" class="icon-button ${extra}" data-action="${action}" ${id!==''?`data-id="${esc(id)}"`:''} title="${esc(label)}" aria-label="${esc(label)}">${ico(icon)}</button>`;
 const TYPES={single:'Единичный выбор',match:'Соответствие',text:'Простой текст',essay:'Развернутый ответ',number:'Числовой ответ',file:'Загрузка файла',multi:'Множественный выбор',boolean:'Верно / Неверно','image-choice':'Выбор изображения'};
-const WIDGET_TYPES=['number','text','essay','file','single','multi','boolean','image-choice'];
+const WIDGET_TYPES=visibleTypes.map(t=>t.id);
 const DIFF={1:'Лёгкий',2:'Средний',3:'Сложный'};
 const seedQuestions=[
   {id:1,title:'Как правильно спросить имя человека?',type:'single',points:2,difficulty:1,verification:'auto',answers:['What your name?','Who is your name?','How your name?','What is your name?'],correct:3},
@@ -128,6 +129,7 @@ const registry=window.TaskRegistry;let backgroundPage='tasks',templateTitle=null
 let demoFill='typical',typicalData=data,typicalUndo=undoStack,typicalRedo=redoStack,activeScreen='questions',masterWidth='normal',homeCollapsed=false,attachmentName='',feedParticipants=false;
 let progressiveContentsDocked=true,collapsedProgressiveVariants=new Set();
 const canvasAuthorMounts=[];
+let closeCanvasTypeMenu=()=>{};
 const screenFill={chat:(data.comments?.length?'typical':'first'),answers:'first'};
 const screenName=()=>!cardOpen?(backgroundPage==='tasks'?registry.screen():'home'):tab==='main'?view:tab;
 function restoreTypical(){if(demoFill==='typical'){typicalData=data;typicalUndo=undoStack;typicalRedo=redoStack}else{data=typicalData;undoStack=typicalUndo;redoStack=typicalRedo}demoFill='typical'}
@@ -248,8 +250,9 @@ function widgetTypeIcon(type){
  return widgetGlyph(({number:'eaaf',text:'eaaf',essay:'ec12',file:'ec31',boolean:'eab0',match:'e9ab','image-choice':'e6c9'})[type]||'e677');
 }
 function canvasWidgetChrome(q,progressive){
- const name=q.type==='single'?'Выбор из списка':TYPES[q.type]||'Вопрос';
- const tools='<div class="wg__toolbar"><div class="widget-toolbar tb tb--style-info" role="toolbar" aria-label="Тулбар виджета">'+widgetToolButton('collapseWidgetTools','Свернуть настройки','e9a9',q.id)+'<button type="button" class="tb__btn toolbar-type" data-action="widgetTypeMenu" data-id="'+q.id+'" aria-haspopup="true" aria-label="Тип вопроса: '+esc(name)+'" title="'+esc(name)+'">'+widgetTypeIcon(q.type)+'<span class="tb__caption">'+esc(name)+'</span><span class="tb__arrow" aria-hidden="true"></span></button>'+widgetToolButton('editQuestion','Настроить виджет','e75d',q.id)+widgetToolButton('deleteCanvasWidget','Удалить виджет','eb72',q.id,'tb__btn--delete')+(!progressive?widgetToolButton('canvasWidgetMenu','Другие действия','eab4',q.id):'')+'</div></div>';
+ const type=q.type==='multi'?'single':q.type;
+ const typeButton=toolbarType(type,multipleChoice(q.type,q.widgetConfig?.d||{})).replace(' data-type-trigger=',' data-widget-id="'+q.id+'" data-type-trigger=');
+ const tools='<div class="wg__toolbar"><div class="widget-toolbar tb tb--style-info" role="toolbar" aria-label="Тулбар виджета">'+widgetToolButton('collapseWidgetTools','Свернуть настройки','e9a9',q.id)+typeButton+widgetToolButton('editQuestion','Настроить виджет','e75d',q.id)+widgetToolButton('deleteCanvasWidget','Удалить виджет','eb72',q.id,'tb__btn--delete')+(!progressive?widgetToolButton('canvasWidgetMenu','Другие действия','eab4',q.id):'')+'</div></div>';
  return tools+['up','left','right'].map(side=>'<span aria-hidden="true" class="wg__plus wg__plus--'+side+'"></span>').join('')+'<button type="button" class="canvas-insert question-add" data-action="'+(progressive?'progressiveInsertQuestion':'insertQuestion')+'" data-id="'+q.id+'" aria-label="Добавить вопрос">'+widgetGlyph('e95d')+'<span>вопрос</span></button>';
 }
 // The question-widgets component owns the inline field and pill editing behavior.
@@ -260,7 +263,7 @@ function normalizeUntouchedChoices(q){
 }
 function choiceDraft(q){
  normalizeUntouchedChoices(q);
- if(q.widgetConfig?.d?.items)return clone(q.widgetConfig);
+ if(q.widgetConfig?.d?.items){const cfg=clone(q.widgetConfig);if(q.type==='multi')cfg.d.multiple=true;return cfg;}
  const cfg=makeConfig(q.type,'first');cfg.title=q.title||'';cfg.description=q.description||'';cfg.points=q.points;cfg.difficulty='свой балл';cfg.mode=q.verification==='manual'?'ручная':'автоматическая';
  cfg.d.items=(q.answers||[]).map((label,i)=>({...freshRow(q.type,'items',cfg),id:'i'+(i+1),label,key:i===q.correct,chosen:i===q.correct?1:0}));
  return cfg;
@@ -275,11 +278,11 @@ function applyInlineQuestion(q,draft,info){
 }
 function changeCanvasType(q,type){
  const prev=q.type;normalizeUntouchedChoices(q);
- change(()=>{const cache=q.authorTypeDrafts||(q.authorTypeDrafts={});cache[prev]={answers:clone(q.answers||[]),correct:q.correct,widgetConfig:q.widgetConfig?clone(q.widgetConfig):null};const saved=cache[type];q.type=type;
+ change(()=>{const cache=q.authorTypeDrafts||(q.authorTypeDrafts={});const savedType=prev==='multi'?'single':prev;cache[savedType]={answers:clone(q.answers||[]),correct:q.correct,widgetConfig:prev==='multi'?choiceDraft(q):q.widgetConfig?clone(q.widgetConfig):null};const saved=cache[type]||(type==='single'?cache.multi:null);q.type=type;
   if(saved){q.answers=clone(saved.answers);q.correct=saved.correct;q.widgetConfig=saved.widgetConfig?clone(saved.widgetConfig):null;syncCanvasConfig(q);}
   else {const compatible=optionChoice(prev)&&optionChoice(type)&&prev!=='image-choice'&&type!=='image-choice';
-   q.answers=compatible?clone(cache[prev].answers):optionChoice(type)?makeConfig(type,'first').d.items.map(i=>i.label):type==='boolean'?['Верно','Неверно']:[];
-   q.correct=compatible?cache[prev].correct:type==='boolean'?0:-1;q.widgetConfig=null;
+   q.answers=compatible?clone(cache[savedType].answers):optionChoice(type)?makeConfig(type,'first').d.items.map(i=>i.label):type==='boolean'?['Верно','Неверно']:[];
+   q.correct=compatible?cache[savedType].correct:type==='boolean'?0:-1;q.widgetConfig=null;
    if(optionChoice(type))q.widgetConfig=choiceDraft(q);
   }
   widgetId=q.id;selectedQ=q.id;
@@ -298,7 +301,7 @@ function mountCanvasAuthor(){
  for(const root of taskHost.querySelectorAll('.question-widget[data-inline-author]')){
   const q=getQ(root.dataset.id);if(!q)continue;
   const draft=optionChoice(q.type)?choiceDraft(q):{title:q.title||'',description:q.description||''};const picked=[];
-  const author=mountInlineAuthor(root,{read:()=>({enabled:true,draft,type:q.type,selected:picked}),onEdit:(info)=>applyInlineQuestion(q,draft,info),onPick:(id,selected)=>{if(singleChoice(q.type))picked.splice(0);const idx=picked.indexOf(id);if(selected&&idx<0)picked.push(id);if(!selected&&idx>=0)picked.splice(idx,1)}});
+  const author=mountInlineAuthor(root,{read:()=>({enabled:true,draft,type:q.type,selected:picked}),onEdit:(info)=>applyInlineQuestion(q,draft,info),onPick:(id,selected)=>{if(singleChoice(q.type,draft.d))picked.splice(0);const idx=picked.indexOf(id);if(selected&&idx<0)picked.push(id);if(!selected&&idx>=0)picked.splice(idx,1)}});
   canvasAuthorMounts.push(author);
   root.querySelector('.widget-title').innerHTML=author.field('title');
   root.querySelector('.widget-title .ia-edit')?.classList.add('canvas-title');
@@ -321,7 +324,7 @@ function widget(q,mode){
  if(editableChoice){
   const items=q.answers||[],horizontal=q.widgetConfig?.d?.presentation==='кнопки';
   options=selected?'<div class="inline-choice-slot"></div>':'<div class="ia-choices '+(horizontal?'ia-buttons ':'')+(q.type==='image-choice'?'image-choice-grid':'')+'" role="group" aria-label="Варианты ответа">'+items.map((label,i)=>{
-   const checked=preview?(q.type==='multi'?(answerSelection[q.id]||[]).includes(i):answerSelection[q.id]===i):false;
+   const checked=preview?(multipleChoice(q.type,q.widgetConfig?.d||{})?(answerSelection[q.id]||[]).includes(i):answerSelection[q.id]===i):false;
    const im=q.type==='image-choice'?q.widgetConfig?.d?.items?.[i]?.image:null;
    return '<button type="button" class="ia-answer canvas-read-choice" '+(preview?'data-action="answer" data-id="'+q.id+'" data-index="'+i+'" aria-pressed="'+checked+'"':'')+'>'+(im?'<img class="canvas-choice-image" src="'+esc(im)+'" alt="">':'')+esc(label||'Вариант')+'</button>'
   }).join('')+'</div>';
@@ -353,7 +356,7 @@ function secondary(){
  return `<div class="secondary-view"><h2>${tab==='answers'?'Ответы':'Аналитика'}</h2>${tab==='answers'?`<div class="table-wrap"><table class="comparison-table answer-table"><thead><tr><th>Ученик</th><th>Вариант</th><th>Баллы</th><th>Результат</th></tr></thead><tbody>${res.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.variant}</td><td>${r.score} из ${data.max}</td><td class="${r.score>=data.threshold?'answer-pass':'answer-fail'}">${r.score>=data.threshold?'Сдал':'Не сдал'}</td></tr>`).join('')}</tbody></table>${res.length?'':'<div class="empty context-empty"><strong>Пока нет ответов</strong><span>Здесь появятся результаты учеников после прохождения задания.</span></div>'}</div>`:`<div class="metric-row"><div class="metric"><strong>${data.variants.length}</strong><small>Варианты</small></div><div class="metric"><strong>${res.length}</strong><small>Прошли задание</small></div><div class="metric"><strong>${passed}</strong><small>Сдали</small></div><div class="metric"><strong>${res.length-passed}</strong><small>Не сдали</small></div></div>${res.length?`<div class="stat-breakdown"><h3>Результаты прохождения</h3><div class="stat-bar"><span style="width:${100*passed/res.length}%"></span></div><div>Сдали: ${passed} · Не сдали: ${res.length-passed}</div></div>`:'<div class="empty">Статистика появится после прохождения задания.</div>'}<p class="demo-muted">Демонстрационные данные, без подключения к LMS.</p>`}</div>`
 }
 function notifyFrame(){if(window.parent!==window)window.parent.postMessage({type:'lms-demo-state',route:currentRoute(),state:{screen:screenName(),fill:demoFill,master:masterWidth,drawer:masterOpen?(masterDocked?'docked':'open'):'closed',role:registry.state.role,registryTab:registry.state.tab,progressive:isProgressiveView(),progressiveStructure:hasAuthorStructure()}},location.origin)}
-function render(focusSearch=false){let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas')?.scrollTop||0;ensureHost();backgroundRender();canvasAuthorMounts.splice(0).forEach(m=>m.destroy());taskHost.innerHTML=`<div class="app-shell master-width-${masterWidth}">${header()}${rail()}<section class="workspace ${view==='editor'&&tab==='main'?'is-constructor':''}">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;mountCanvasAuthor();taskHost.inert=!cardOpen;taskHost.setAttribute("aria-hidden",String(!cardOpen));if(firstRender){firstRender=false;requestAnimationFrame(()=>requestAnimationFrame(()=>taskHost.classList.toggle("is-open",cardOpen)))}else taskHost.classList.toggle("is-open",cardOpen);taskHost.classList.toggle('is-expanded',cardExpanded);if(view==='editor'){const el=document.querySelector('.editor-canvas');if(el)el.scrollTop=scroll}renderSide();renderModal();renderPop();notifyFrame();if(focusSearch){let inp=document.getElementById('search');if(inp){inp.focus();try{inp.setSelectionRange(caret??inp.value.length,caret??inp.value.length)}catch(e){}}}}
+function render(focusSearch=false){closeCanvasTypeMenu();let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas')?.scrollTop||0;ensureHost();backgroundRender();canvasAuthorMounts.splice(0).forEach(m=>m.destroy());taskHost.innerHTML=`<div class="app-shell master-width-${masterWidth}">${header()}${rail()}<section class="workspace ${view==='editor'&&tab==='main'?'is-constructor':''}">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;mountCanvasAuthor();taskHost.inert=!cardOpen;taskHost.setAttribute("aria-hidden",String(!cardOpen));if(firstRender){firstRender=false;requestAnimationFrame(()=>requestAnimationFrame(()=>taskHost.classList.toggle("is-open",cardOpen)))}else taskHost.classList.toggle("is-open",cardOpen);taskHost.classList.toggle('is-expanded',cardExpanded);if(view==='editor'){const el=document.querySelector('.editor-canvas');if(el)el.scrollTop=scroll}renderSide();renderModal();renderPop();notifyFrame();if(focusSearch){let inp=document.getElementById('search');if(inp){inp.focus();try{inp.setSelectionRange(caret??inp.value.length,caret??inp.value.length)}catch(e){}}}}
 
 const formField=(label,name,value,type='text',extra='')=>`<div class="field"><label for="f-${name}">${esc(label)}</label><input id="f-${name}" name="${name}" value="${esc(value)}" type="${type}" ${extra}></div>`;
 const selectField=(label,name,items,value)=>`<div class="field"><label for="f-${name}">${esc(label)}</label><select id="f-${name}" name="${name}">${items.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
@@ -361,13 +364,13 @@ const area=(label,name,value)=>`<div class="field"><label for="f-${name}">${esc(
 function showModal(type,extra={}){if(type==='question'){openWidgetEditor(extra.id||null,!!extra.attach,extra.id?getQ(extra.id)?.type:'single');return}pop=null;modal={type,...extra};renderModal();renderPop();setTimeout(()=>(document.querySelector('.modal input,.modal textarea,.modal select')||document.querySelector('.modal button'))?.focus(),0)}
 let widgetEditorSession=null,pendingInsert=null;
 function syncCanvasConfig(q){
- const c=q.widgetConfig;if(!c)return;c.title=q.title;c.description=q.description||'';if(['single','multi','image-choice'].includes(q.type)&&c.d){const prev=c.d.items||[];c.d.items=(q.answers||[]).map((label,i)=>({...prev[i],id:prev[i]?.id||'i'+(i+1),label,key:q.type==='multi'?!!prev[i]?.key:i===q.correct,chosen:prev[i]?.chosen??(i===q.correct?1:0),otherwise:prev[i]?.otherwise??0,violation:prev[i]?.violation||'без нарушения'}));}else if(q.type==='boolean'&&c.d)c.d.truth=q.correct===1?'неверно':'верно';else if(['number','text'].includes(q.type))c.answers=[...q.answers];
+ const c=q.widgetConfig;if(!c)return;c.title=q.title;c.description=q.description||'';if(['single','multi','image-choice'].includes(q.type)&&c.d){const prev=c.d.items||[];c.d.items=(q.answers||[]).map((label,i)=>({...prev[i],id:prev[i]?.id||'i'+(i+1),label,key:multipleChoice(q.type,c.d)?!!prev[i]?.key:i===q.correct,chosen:prev[i]?.chosen??(i===q.correct?1:0),otherwise:prev[i]?.otherwise??0,violation:prev[i]?.violation||'без нарушения'}));}else if(q.type==='boolean'&&c.d)c.d.truth=q.correct===1?'неверно':'верно';else if(['number','text'].includes(q.type))c.answers=[...q.answers];
 }
 function closeWidgetEditor(){document.querySelector('.widget-editor-overlay')?.remove();document.querySelectorAll('.question-widget.is-properties-open').forEach(el=>el.classList.remove('is-properties-open'));const workspace=document.querySelector('.task-panel .workspace');if(workspace)workspace.inert=false;widgetEditorSession=null;}
 function openWidgetEditor(id,attach,type='single',after=null,propertiesOnly=false){
  closeWidgetEditor();modal=null;renderModal();pop=null;renderPop();const q=id?getQ(id):null;
  const el=document.createElement('div');el.className='widget-editor-overlay'+(propertiesOnly?' widget-properties-window':'');el.setAttribute('role','dialog');el.setAttribute('aria-label',propertiesOnly?'Редактор свойств виджета':'Настройка виджета вопроса');
- el.innerHTML=(propertiesOnly?'':'<div class="widget-editor-header"><span>Настройка виджета</span><button class="icon-button" data-action="closeWidgetEditor" aria-label="Закрыть без сохранения">'+ico('x')+'</button></div>')+'<iframe id="widget-editor-frame" title="Редактор свойств виджета" src="widget-editor/index.html?v=1.25.12'+(propertiesOnly?'&mode=properties':'')+'"></iframe>';
+ el.innerHTML=(propertiesOnly?'':'<div class="widget-editor-header"><span>Настройка виджета</span><button class="icon-button" data-action="closeWidgetEditor" aria-label="Закрыть без сохранения">'+ico('x')+'</button></div>')+'<iframe id="widget-editor-frame" title="Редактор свойств виджета" src="widget-editor/index.html?v=1.25.14'+(propertiesOnly?'&mode=properties':'')+'"></iframe>';
  document.body.append(el);widgetEditorSession={id,attach,type,after,element:el,iframe:el.querySelector('iframe'),variantId,sectionId,propertiesOnly,draft:propertiesOnly&&isProgressiveView()};
  if(propertiesOnly){document.getElementById('widget-'+id)?.classList.add('is-properties-open');const workspace=document.querySelector('.task-panel .workspace');if(workspace)workspace.inert=true;el.querySelector('iframe').focus()}else el.querySelector('button').focus();
 }
@@ -458,7 +461,7 @@ document.addEventListener('click',e=>{
   const action=el.dataset.action,id=el.dataset.id;
   if(action==='dismissModal'&&e.target!==el)return;
   if(action!=='noop'&&action!=='answer'&&preview&&['editQuestion','instruction','material','widgets','sectionMenu'].includes(action))return;
-  if(!['filterMenu','addMenu','questionMenu','editorMenu','sectionMenu','masterAddMenu','regIssuedMenu','regQuickFilterMenu','progressiveAddMenu','widgetTypeMenu','canvasWidgetMenu'].includes(action)&&pop){pop=null;renderPop()}
+  if(!['filterMenu','addMenu','questionMenu','editorMenu','sectionMenu','masterAddMenu','regIssuedMenu','regQuickFilterMenu','progressiveAddMenu','canvasWidgetMenu'].includes(action)&&pop){pop=null;renderPop()}
   switch(action){
     case 'regTab':registry.setTab(id);goRegistry();return;
     case 'regTeacher':registry.clearFilters();registry.state.teacher=id;registry.state.tab='school';goRegistry();return;
@@ -517,12 +520,10 @@ document.addEventListener('click',e=>{
     case 'progressiveToggleVariant':{const v=data.variants.find(v=>v.id===Number(id));if(!v)return;if(activeAuthorVariant()?.id===v.id){collapsedProgressiveVariants.has(v.id)?collapsedProgressiveVariants.delete(v.id):collapsedProgressiveVariants.add(v.id);render();return}/* раскрытие другого варианта */}
     case 'progressiveVariant':{const v=data.variants.find(v=>v.id===Number(id));if(!v)return;collapsedProgressiveVariants.delete(v.id);ensureProgressive().activeVariantId=v.id;widgetId=v.sections.flatMap(s=>s.questions)[0]||null;persist();render();return;}
     case 'progressiveQuestion':widgetId=Number(id);render();document.querySelector('#widget-'+id)?.scrollIntoView({block:'nearest'});return;
-    case 'addQuestion':case 'insertQuestion':showPop(el,WIDGET_TYPES.map(type=>({label:TYPES[type],action:'addWidgetType',id:type})).map(it=>({...it,insertAfter:action==='insertQuestion'?Number(id):null})));pendingInsert=action==='insertQuestion'?Number(id):null;return;
+    case 'addQuestion':case 'insertQuestion':showPop(el,WIDGET_TYPES.map(type=>({label:visibleTypes.find(t=>t.id===type).name,action:'addWidgetType',id:type})).map(it=>({...it,insertAfter:action==='insertQuestion'?Number(id):null})));pendingInsert=action==='insertQuestion'?Number(id):null;return;
     case 'addWidgetType':openWidgetEditor(null,view==='editor',id,pendingInsert);pendingInsert=null;return;
     case 'editQuestion':openWidgetEditor(Number(id),false,getQ(id)?.type||'single',null,!!el.closest('.question-widget'));return;
     case 'collapseWidgetTools':{if(widgetEditorSession){closeWidgetEditor();return}const widget=el.closest('.question-widget');if(widget){widget.classList.add('tools-dismissed');widget.addEventListener('mouseleave',()=>widget.classList.remove('tools-dismissed'),{once:true});el.blur()}return;}
-    case 'widgetTypeMenu':{const q=getQ(id);if(!q)return;const types=[...new Set([...WIDGET_TYPES,q.type])];showPop(el,types.map(type=>({label:type==='single'?'Выбор из списка':TYPES[type],action:'changeCanvasWidgetType',id:q.id+'|'+type,mark:q.type===type,icon:qIcon({type})})));return;}
-    case 'changeCanvasWidgetType':{let [qid,type]=id.split('|');const q=getQ(qid);if(q&&type!==q.type&&Object.hasOwn(TYPES,type))changeCanvasType(q,type);return;}
     case 'deleteCanvasWidget':{const q=getQ(id);if(!q||!confirm('Удалить виджет вопроса?'))return;change(()=>{if(isProgressiveView())removeQ(q.id);else{const s=getS();if(s){s.questions=s.questions.filter(x=>x!==q.id);widgetId=s.questions[0]||null}}},'Виджет удалён');render();return;}
     case 'progressiveInsertQuestion':addAuthorItem('question',Number(id));return;
     case 'selectWidget':if(widgetId!==Number(id)){widgetId=Number(id);render()}return;
@@ -563,7 +564,7 @@ document.addEventListener('click',e=>{
     case 'redo':if(redoStack.length){undoStack.push(clone(data));data=redoStack.pop();persist();render();toast('Действие повторено')}else toast('Нет действий для повтора');return;
     case 'preview':preview=!preview;masterOpen=false;masterDocked=false;answerSelection={};render();return;
     case 'submitPreview':preview=false;render();toast('Предпросмотр завершён');return;
-    case 'answer':{const q=getQ(id),i=Number(el.dataset.index);if(preview){if(q.type==='multi'){const old=answerSelection[q.id]||[];answerSelection[q.id]=old.includes(i)?old.filter(x=>x!==i):[...old,i]}else answerSelection[q.id]=i;render()}else{change(()=>{q.correct=i;if(q.type==='multi'&&q.widgetConfig?.d?.items?.[i])q.widgetConfig.d.items[i].key=!q.widgetConfig.d.items[i].key;syncCanvasConfig(q);widgetId=q.id},'Изменён эталонный ответ');render()}return}
+    case 'answer':{const q=getQ(id),i=Number(el.dataset.index);if(preview){if(multipleChoice(q.type,q.widgetConfig?.d||{})){const old=answerSelection[q.id]||[];answerSelection[q.id]=old.includes(i)?old.filter(x=>x!==i):[...old,i]}else answerSelection[q.id]=i;render()}else{change(()=>{q.correct=i;if(multipleChoice(q.type,q.widgetConfig?.d||{})&&q.widgetConfig?.d?.items?.[i])q.widgetConfig.d.items[i].key=!q.widgetConfig.d.items[i].key;syncCanvasConfig(q);widgetId=q.id},'Изменён эталонный ответ');render()}return}
     case 'bank':if(view==='editor'){showModal('bank')}else navigate('questions');return;
     case 'attachQuestion':{let s=getS(),qid=Number(id);if(s.questions.includes(qid)){toast('Вопрос уже добавлен')}else{change(()=>attachToSection(qid,s),'Вопрос добавлен из банка');widgetId=qid;expanded.add(s.id);toast('Вопрос добавлен')}modal=null;render();return}
     case 'widgets':showModal('widgets');return;
@@ -624,5 +625,12 @@ window.addEventListener('message',e=>{
  else if(action==='quick'){
   if(value==='threshold')showModal('threshold');else if(value==='settings')setCardTab('settings');else if(value==='publish'){if(!isProgressiveView()||saveAuthorDraft(true))showModal('publish')}else if(value==='addQuestion'){if(isProgressiveView())addAuthorItem('question');else openWidgetEditor(null,view==='editor'&&tab==='main','single')}else if(value==='createVariant'){if(isProgressiveView())addAuthorItem('variant');else showModal('variant')}else if(value==='bank')showModal('bank');else if(value==='widgets')showModal('widgets')
  }
+});
+closeCanvasTypeMenu=installTypeNavigation((type,opener)=>{
+ const q=getQ(opener.dataset.widgetId);if(q&&type!==q.type&&Object.hasOwn(TYPES,type))changeCanvasType(q,type);
+},{
+ frame:()=>taskHost,
+ onOpen:opener=>{pop=null;renderPop();opener.closest('.question-widget')?.classList.add('is-type-menu-open')},
+ onClose:opener=>opener.closest('.question-widget')?.classList.remove('is-type-menu-open')
 });
 render();

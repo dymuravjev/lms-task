@@ -6,21 +6,21 @@ function typeIcon(id) {
   return id === 'number' ? 'eaaf' : sectionIcons[byId[id].section];
 }
 
-function menuIcon(id) {
+function menuIcon(id,multiple=false) {
   const part = (inner, style = '') => `<span aria-hidden="true" class="question-type-icon ${style}">${inner}</span>`;
   if (id === 'single' || id === 'multi') {
-    return part('<i></i><b></b><i></i><b></b>', 'choice-icon choice-icon--' + id);
+    return part('<i></i><b></b><i></i><b></b>', 'choice-icon choice-icon--' + (multiple?'multi':id));
   }
   if (id === 'number' || id === 'text') return part(id === 'number' ? '123' : 'АБ', 'type-sample');
-  const code = {essay:'ec12', file:'ec31', boolean:'eab0'}[id] || typeIcon(id);
+  const code = id==='image-choice'&&multiple?'eac4':{essay:'ec12', file:'ec31', boolean:'eab0'}[id] || typeIcon(id);
   return part('&#x' + code + ';', 'type-glyph');
 }
 
-export function toolbarType(id) {
+export function toolbarType(id,multiple=false) {
   const {name} = byId[id];
   const icon = id === 'number' || id === 'text'
-    ? `<span class="tb__icon" aria-hidden="true">&#x${typeIcon(id)};</span>` : menuIcon(id);
-  return `<button type="button" class="tb__btn toolbar-type" data-type-trigger="${id}" aria-label="Тип вопроса: ${name}" aria-haspopup="listbox" aria-expanded="false" title="${name}">${icon}<span class="tb__caption">${name}</span><span class="tb__arrow" aria-hidden="true"></span></button>`;
+    ? `<span class="tb__icon" aria-hidden="true">&#x${typeIcon(id)};</span>` : menuIcon(id,multiple);
+  return `<button type="button" class="tb__btn toolbar-type" data-type-trigger="${id}"${multiple?' data-multiple="true"':''} aria-label="Тип вопроса: ${name}" aria-haspopup="listbox" aria-expanded="false" title="${name}">${icon}<span class="tb__caption">${name}</span><span class="tb__arrow" aria-hidden="true"></span></button>`;
 }
 
 export function typePanel(id) {
@@ -45,7 +45,7 @@ export function restoreTypePanel(root) {
   list.addEventListener('scroll', () => { if (list.clientHeight) panelOffset = list.scrollTop; }, {passive: true});
 }
 
-export function installTypeNavigation(selectType, openCatalog) {
+export function installTypeNavigation(selectType, host = null) {
   const menu = document.createElement('div');
   menu.className = 'toolbar-menu type-menu ui-menu';
   menu.id = 'question-type-menu';
@@ -55,15 +55,17 @@ export function installTypeNavigation(selectType, openCatalog) {
   results.className = 'ui-menu__list';
   menu.append(results);
   let trigger = null;
-  const visibleFrame = () => document.querySelector('.demo-frame:not([hidden])');
+  const visibleFrame = host?.frame || (() => document.querySelector('.demo-frame:not([hidden])'));
 
   function close(restoreFocus = false) {
     if (!trigger) return;
     trigger.setAttribute('aria-expanded', 'false');
     trigger.removeAttribute('aria-controls');
     menu.remove();
-    if (restoreFocus && trigger.isConnected) trigger.focus({preventScroll:true});
+    const closed = trigger;
     trigger = null;
+    host?.onClose?.(closed);
+    if (restoreFocus && closed.isConnected) closed.focus({preventScroll:true});
   }
   function position() {
     if (!trigger) return;
@@ -82,15 +84,16 @@ export function installTypeNavigation(selectType, openCatalog) {
   function open(button, keyboard = false) {
     close();
     trigger = button;
+    host?.onOpen?.(button);
     trigger.setAttribute('aria-expanded', 'true');
     trigger.setAttribute('aria-controls', menu.id);
     results.innerHTML = visibleTypes.map(({id, name}) => {
       const selected = id === button.dataset.typeTrigger;
-      const icon = ['number','text'].includes(button.dataset.typeTrigger)
+      const icon = id!=='boolean' && ['number','text'].includes(button.dataset.typeTrigger)
         ? `<span class="kit-icon" style="--kit-icon-size:16px" aria-hidden="true">&#x${typeIcon(id)};</span>`
-        : menuIcon(id);
+        : menuIcon(id,selected&&button.dataset.multiple==='true');
       return `<button type="button" class="ui-menu__item type-menu-item${selected ? ' selected' : ''}" role="option" aria-selected="${selected}" data-menu-type="${id}">${icon}<span>${name}</span></button>`;
-    }).join('') + '<button type="button" class="ui-menu__item" data-open-bank>Все типы вопросов</button>';
+    }).join('');
     document.body.append(menu);
     position();
     const selected = results.querySelector('[aria-selected="true"]') || results.firstElementChild;
@@ -99,6 +102,16 @@ export function installTypeNavigation(selectType, openCatalog) {
     (keyboard ? selected : button).focus({preventScroll:true});
   }
   function choose(id, fromPanel) {
+    if (host) {
+      const opener = trigger;
+      if (!opener) return;
+      const widgetId = opener.dataset.widgetId;
+      const currentType = opener.dataset.typeTrigger;
+      close();
+      if (currentType !== id) selectType(id, opener);
+      visibleFrame()?.querySelector('[data-type-trigger][data-widget-id="'+CSS.escape(widgetId)+'"]')?.focus({preventScroll:true});
+      return;
+    }
     const current = visibleFrame().querySelector('[data-panel-type][aria-checked="true"]');
     close();
     if (current?.dataset.panelType !== id) selectType(id);
@@ -106,13 +119,6 @@ export function installTypeNavigation(selectType, openCatalog) {
     target?.focus({preventScroll:true});
   }
   document.addEventListener('click', event => {
-    if (menu.contains(event.target) && event.target.closest('[data-open-bank]')) {
-      event.preventDefault();
-      event.stopPropagation();
-      close(true);
-      openCatalog();
-      return;
-    }
     const button = event.target.closest('[data-type-trigger],[data-menu-type],[data-panel-type]');
     if (!button) { if (!menu.contains(event.target)) close(); return; }
     event.preventDefault();
@@ -140,4 +146,3 @@ export function installTypeNavigation(selectType, openCatalog) {
   window.addEventListener('scroll', e => { if (trigger && !menu.contains(e.target)) position(); }, true);
   return close;
 }
-
