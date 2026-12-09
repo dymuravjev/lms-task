@@ -8,9 +8,9 @@
 </head>
 <body class="registry-frame scenarios-hidden">
 <header class="df-head approval-head"><div class="df-head__link"><h1 class="df-head__title">Настройка задания <span class="df-head__ver">1.25.18-r2</span></h1></div><div class="df-head__sub df-head__sub--plain">Макет для электронного согласования</div></header>
-<button id="toggle-scenarios" class="scenario-toggle" aria-label="Показать или скрыть системную область" title="Системная область" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16m-6-12 3 4-3 4"/></svg></button><div class="approval-layout">
+<button id="toggle-scenarios" class="scenario-toggle" aria-controls="system-panel" aria-label="Показать или скрыть системную область" title="Системная область" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16m-6-12 3 4-3 4"/></svg></button><div class="approval-layout">
  <main class="approval-stage" aria-label="Интерактивное демо"><div id="stage-holder"><iframe id="stage" title="Прототип настройки задания Saby LMS" src="demo.html?v=publications-1" loading="eager"></iframe></div></main>
- <aside class="df-panel approval-panel" aria-label="Системная область">
+ <aside id="system-panel" class="df-panel approval-panel" aria-label="Системная область">
   <div class="df-panel__top">
    <div class="df-devices"><button class="df-device is-on" data-device="auto" title="Резиновый интерфейс" aria-label="Резиновый интерфейс"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5"/></svg></button><button class="df-device" data-device="laptop" title="Ноутбук 1024×768" aria-label="Ноутбук 1024×768"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="13" rx="2"/><path d="M2 19h20l-2 2H4z"/></svg></button><button class="df-device" data-device="monitor" title="Монитор 1600×900" aria-label="Монитор 1600×900"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg></button></div>
    <div class="df-size" id="resolution">1024×768 · ноутбук (4:3)</div>
@@ -27,6 +27,6 @@
   <div class="df-card approval-sticker"><div class="approval-status">◉ Не показывали</div><div class="df-links"><div class="df-link"><span>Design: <b>Команда проекта</b></span></div><div class="df-link"><span>Develop: <b>Прототип</b></span></div></div></div>
  </aside>
 </div>
-<script src="frame.js?v=publications-1" defer></script>
+<script src="frame.js?v=system-panel-right-1" defer></script>
 </body>
 </html>

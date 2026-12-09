@@ -1,7 +1,10 @@
 'use strict';
 const frame=document.getElementById('stage'),holder=document.getElementById('stage-holder'),stageArea=document.querySelector('.approval-stage');
 const devices={auto:{label:'Резиновый интерфейс'},monitor:{w:1600,h:900,label:'1600×900 · монитор'},laptop:{w:1024,h:768,label:'1024x768  ноутбук (4:3)'}};
-let device='auto',state={screen:'registrySchool',fill:'typical',master:'normal'};
+let device='auto';
+let scenariosVisible;
+let state={screen:'registrySchool',fill:'typical',master:'normal'};
+const scenarioToggle=document.getElementById('toggle-scenarios');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FILL_LABELS={first:'Первый вход',typical:'Типовая',max:'Максимальная',emptySearch:'Пустой результат поиска',emptyFilter:'Пустой результат фильтра',emptySection:'Пустой раздел'};
 const registryEntries=[['home','Главная LMS'],['registrySchool','Школа'],['registryLearn','Учусь'],['registryStats','Статистика'],['registryCatalog','Каталог']];
@@ -21,8 +24,42 @@ function update(){
  document.querySelector('#action-heading').hidden=!actions.length;document.querySelector('#action-options').hidden=!actions.length;document.querySelector('#action-options').innerHTML=actions.map(([v,l])=>`<button class="action-button" data-quick="${v}">${l}</button>`).join('')||'<span style="padding:5px 6px;color:var(--text-label_text-color)">Выберите точку входа</span>';
 }
 function signal(type,value){frame.contentWindow?.postMessage({type:'lms-control',action:type,value},location.origin)}
-function fit(){const layout=document.querySelector('.approval-layout'),cs=getComputedStyle(document.body),side=parseFloat(cs.getPropertyValue('--approval-side'))||300,gap=parseFloat(cs.getPropertyValue('--approval-gap'))||10,overlay=innerWidth<=1200,hidden=document.body.classList.contains('scenarios-hidden');document.body.classList.toggle('scenarios-overlay',overlay);document.body.classList.toggle('scenarios-open',overlay&&!hidden);const available=Math.max(320,innerWidth-(overlay||hidden?0:side+gap));let w=available,h=innerHeight,scale=1;if(device!=='auto'){const d=devices[device];w=d.w;h=d.h;scale=Math.min(1,available/w,innerHeight/h)}frame.style.width=w+'px';frame.style.height=h+'px';frame.style.transform=scale===1?'none':`scale(${scale})`;holder.style.width=(w*scale)+'px';holder.style.height=(h*scale)+'px';layout.style.gridTemplateColumns=overlay||hidden?'minmax(0,1fr)':`minmax(0,1fr) ${side}px`;layout.style.height='100%';document.querySelector('#resolution').textContent=device==='auto'?`${Math.round(w)}×${h} · резиновый`:devices[device].label;document.querySelectorAll('.df-device').forEach(b=>{const on=b.dataset.device===device;b.classList.toggle('is-on',on);b.setAttribute('aria-pressed',String(on))});document.querySelector('#toggle-scenarios').setAttribute('aria-expanded',String(!hidden))}
-document.querySelector('#toggle-scenarios').addEventListener('click',()=>{document.body.classList.toggle('scenarios-hidden');fit()});
+function fit(){
+ const layout=document.querySelector('.approval-layout'),cs=getComputedStyle(document.body);
+ const side=parseFloat(cs.getPropertyValue('--approval-side'))||300;
+ const gap=parseFloat(cs.getPropertyValue('--approval-gap'))||10;
+ const overlay=innerWidth<=1200;
+ const visible=scenariosVisible??!overlay;
+ const docked=visible&&!overlay;
+ document.body.classList.toggle('scenarios-hidden',!visible);
+ document.body.classList.toggle('scenarios-overlay',overlay);
+ document.body.classList.toggle('scenarios-open',visible&&overlay);
+ const available=innerWidth-(docked?side+gap:0);
+ let w=available,h=innerHeight,scale=1;
+ if(device!=='auto'){
+  const preset=devices[device];
+  w=preset.w;
+  h=preset.h;
+  scale=Math.min(1,available/w,innerHeight/h);
+ }
+ frame.style.width=w+'px';
+ frame.style.height=h+'px';
+ frame.style.transform=scale===1?'none':`scale(${scale})`;
+ holder.style.width=(w*scale)+'px';
+ holder.style.height=(h*scale)+'px';
+ layout.style.gridTemplateColumns=docked?`minmax(0,1fr) ${side}px`:'minmax(0,1fr)';
+ document.querySelector('#resolution').textContent=device==='auto'?`${Math.round(w)}×${h} · резиновый`:devices[device].label;
+ document.querySelectorAll('.df-device').forEach(button=>{
+  const selected=button.dataset.device===device;
+  button.classList.toggle('is-on',selected);
+  button.setAttribute('aria-pressed',String(selected));
+ });
+ scenarioToggle.setAttribute('aria-expanded',String(visible));
+}
+scenarioToggle.addEventListener('click',()=>{
+ scenariosVisible=scenarioToggle.getAttribute('aria-expanded')!=='true';
+ fit();
+});
 window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!=='lms-demo-state')return;state=e.data.state;update();if(e.data.route&&location.hash!==e.data.route)history.replaceState(null,'',e.data.route);});
 document.querySelector('.approval-panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.device){device=b.dataset.device;fit();signal('resolution',device);}else if(b.dataset.fill)signal('fill',b.dataset.fill);else if(b.dataset.entry)signal('entry',b.dataset.entry);else if(b.dataset.role)signal('role',b.dataset.role);else if(b.dataset.master)signal('master',b.dataset.master);else if(b.dataset.drawer)signal('drawer',b.dataset.drawer);else if(b.dataset.quick)signal('quick',b.dataset.quick);});
 frame.addEventListener('load',()=>{signal('resolution',device)});
