@@ -234,6 +234,10 @@ function readRoute(){
  if (standaloneView) {
    if (hash === '#closed') {
      cardOpen = false;
+     if (standaloneView === 'card') {
+       const screen = screenName();
+       applyFill(screen, screenFill[screen] || 'typical');
+     }
      return;
    }
    if (alternateLayout || !hash || hash === '#home' || hash.startsWith('#tasks')) {
@@ -270,7 +274,7 @@ function openRegistryTemplate(id){
  data=next;typicalData=data;undoStack=[];redoStack=[];typicalUndo=undoStack;typicalRedo=redoStack;templateTitle=null;demoFill='typical';screenFill.questions='typical';screenFill.comparison='typical';screenFill.editor='typical';selectedQ=2;activeScreen='questions';backgroundPage='tasks';navigate('questions')
 }
 function backgroundRender(){
- if (standaloneView && !firstRender) return;
+ if (standaloneView && !firstRender && (standaloneView !== 'card' || cardOpen)) return;
  const home=document.querySelector('.lms-home');const pane=document.getElementById('registry-pane');if(!home||!pane)return;
  home.classList.toggle('is-registry',backgroundPage==='tasks');
  const accordion=home.querySelector('.accordion');if(accordion.dataset.context!==backgroundPage){accordion.innerHTML=homeAccordion(backgroundPage==='tasks'?registryHomeNav:homeNav);accordion.dataset.context=backgroundPage}const regNav=home.querySelector('[data-action="openTasks"]');regNav?.classList.toggle('is-selected',backgroundPage==='tasks');
@@ -925,10 +929,23 @@ window.addEventListener('message',e=>{
    if(value==='questions'||value==='comparison'){navigate(value);return}if(value==='settings'&&isConstructorView()){constructorPanel='settings';render();return}
    if(value==='editor'){restoreTypical();const v=data.variants[0];if(v)navigate('editor',v.id);else{navigate('questions');toast('Сначала создайте вариант')}return}
    setCardTab(value)
- }else if(action==='role'){registry.setRole(value);screenFill[registry.screen()]='typical';goRegistry()}else if(action==='master'){masterWidth=value;render()}
+ }else if(action==='role'){
+   if (standaloneView === 'card' && cardOpen) return;
+   registry.setRole(value);
+   screenFill[registry.screen()] = 'typical';
+   if (standaloneView === 'card') {
+     applyFill(screenName(), 'typical');
+     render();
+   } else {
+     goRegistry();
+   }
+ }else if(action==='master'){masterWidth=value;render()}
  else if(action==='drawer'){if(view==='editor'&&tab==='main'){masterOpen=value!=='closed';masterDocked=value==='docked';render()}}
  else if(action==='route'&&typeof value==='string'){location.hash=value}
- else if(action==='resolution'){document.documentElement.dataset.resolution=value}
+ else if(action==='resolution'){
+   document.documentElement.dataset.resolution=value;
+   if (standaloneView === 'card') notifyFrame();
+ }
  else if(action==='quick'){
   if(value==='threshold'){if(isConstructorView()){constructorPanel='settings';render()}else showModal('threshold')}else if(value==='settings'){if(isConstructorView()){constructorPanel='settings';render()}else setCardTab('settings')}else if(value==='publish'){if(isConstructorView()?constructorCanPublish():!isProgressiveView()||saveAuthorDraft(true))showModal('publish')}else if(value==='addQuestion'){if(isConstructorView()){constructorPanel='shop';render()}else if(isProgressiveView())addAuthorItem('question');else openWidgetEditor(null,view==='editor'&&tab==='main','single')}else if(value==='createVariant'){if(isConstructorView())constructorNewVariant();else if(isProgressiveView())addAuthorItem('variant');else showModal('variant')}else if(value==='bank'){if(isConstructorView()){constructorPanel='bank';render()}else showModal('bank')}else if(value==='widgets'){if(isConstructorView()){constructorPanel='shop';render()}else showModal('widgets')}else if(isConstructorView()&&['fonts','palette'].includes(value)){constructorPanel=value;render()}else if(isConstructorView()&&value==='addPage')showModal('constructorPage')
  }
