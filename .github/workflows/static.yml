@@ -26,8 +26,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -73,9 +76,26 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+          name: ${{ env.PAGES_ARTIFACT }}
+      - name: Wait for the Pages artifact to be available
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          artifact_api="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGES_ARTIFACT"
+          for attempt in {1..10}; do
+            if [[ "$(gh api "$artifact_api" --jq .total_count)" == 1 ]]; then
+              exit 0
+            fi
+            sleep 3
+          done
+          printf 'Pages artifact %s did not become available\n' "$PAGES_ARTIFACT" >&2
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
       - name: Verify the three public URLs
         shell: bash
         env:
