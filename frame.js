@@ -22,7 +22,14 @@ const registryFills = [
  ['max', 'Макс. заполненное представление'],
 ];
 const registryEntries=[['home','Главная LMS'],['registrySchool','Школа'],['registryLearn','Учусь'],['registryStats','Статистика'],['registryCatalog','Каталог']];
-const cardEntries=[['questions','Вопросы'],['comparison','Сравнение вариантов'],['editor','Конструктор варианта'],['answers','Ответы'],['statistics','Аналитика'],['chat','Переписка'],['settings','Настройки задания']];
+const cardEntries = [
+ ['questions', 'Вопросы'],
+ ['comparison', 'Сравнение вариантов'],
+ ['editor', 'Конструктор варианта'],
+ ['settings', 'Правила'],
+ ['answers', 'Ответы'],
+ ['chat', 'Сообщения'],
+];
 const scenario=(kind,id,title,selected)=>`<button type="button" class="df-radio ${selected?'is-on':''}" role="radio" aria-checked="${selected}" data-${kind}="${esc(id)}"><span class="df-radio__box"></span><span class="df-radio__text">${esc(title)}</span></button>`;
 function update() {
  const inRegistry = state.screen.startsWith('registry');

@@ -536,36 +536,10 @@
  flex: none;
 }
 
-/* Same canonical shape as the registry filter. */
-.task-panel .task-filter-button {
- position: relative;
- isolation: isolate;
- color: #656C87;
+/* Align the title, threshold and workspace Add button to the same axis. */
+body[data-standalone-view="card"] .task-panel .app-header {
+ padding-inline-start: var(--offset-offset_m);
 }
-.task-panel .task-filter-button::before {
- content: "";
- position: absolute;
- z-index: -1;
- width: 30px;
- height: 30px;
- top: 50%;
- left: 50%;
- transform: translate(-50%, -50%);
- border-radius: 50%;
- pointer-events: none;
-}
-.task-panel .task-filter-button:is(:hover, :focus-visible) {
- color: #3D4F6B;
- background: transparent;
-}
-.task-panel .task-filter-button:is(:hover, :focus-visible)::before {
- background: #EFEFEF;
-}
-.task-panel .task-filter-icon {
- display: block;
- width: 20px;
- height: 20px;
- background-color: currentColor;
- -webkit-mask: url("assets/icons/registry-filter.svg?v=1.25.3") center / contain no-repeat;
- mask: url("assets/icons/registry-filter.svg?v=1.25.3") center / contain no-repeat;
+body[data-standalone-view="card"] .task-panel .task-tabs .tabs__item--main {
+ margin-inline-start: 0;
 }
