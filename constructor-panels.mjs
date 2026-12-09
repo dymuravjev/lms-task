@@ -95,6 +95,13 @@ function bank(data,ui,section){
  const existing=new Set(section?.questions||[]);
  return wrap('<div class="ctor-bank-list">'+(data.questions.length?data.questions.map(q=>'<button class="ctor-bank-row" data-action="constructorBankQuestion" data-id="'+q.id+'" '+(existing.has(q.id)?'disabled':'')+'>'+ui.widgetTypeIcon(q.type)+'<span>'+e(q.title||'Вопрос')+'</span><small>'+q.points+'</small></button>').join(''):'<p class="ctor-panel-note">В банке пока нет вопросов.</p>')+'</div>','Банк вопросов','',ui);
 }
+function constructorLayers(data,ui,section){
+ const qs=(section?.questions||[]).map(id=>data.questions.find(q=>q.id===id)).filter(Boolean),extras=section?.extras||[];
+ const layer=(id,kind,label,icon,active=false)=>'<button class="rsb__layer '+(active?'is-active':'')+'" data-action="constructorSelectLayer" data-kind="'+e(kind)+'" data-id="'+e(id)+'" aria-pressed="'+active+'"><span class="rsb__arrow rsb__arrow--empty" aria-hidden="true"></span><span class="rsb__row-icon">'+icon+'</span><span class="rsb__row-name">'+e(label)+'</span></button>';
+ const rows=qs.map(q=>layer(q.id,'question',q.title||'Вопрос',ui.widgetTypeIcon(q.type),q.id===ui.activeWidgetId)).concat(extras.map((w,i)=>layer(w.id||'legacy-'+i,'extra',w.title||EXTRA_LABELS[w.type]||'Виджет',ui.ico('doc'))));
+ return wrap('<div class="rsb__content">'+(rows.length?rows.join(''):'<p class="ctor-panel-note">На странице пока нет виджетов.</p>')+'</div>','Слои','',ui);
+}
+
 export function renderConstructorPanel(panel,data,ui,section,expandedFont,expandedColor){
  const d=constructorDesign(data);
  if(panel==='shop')return shop(data,ui);
@@ -102,6 +109,7 @@ export function renderConstructorPanel(panel,data,ui,section,expandedFont,expand
  if(panel==='fonts')return fonts(d,ui,expandedFont);
  if(panel==='palette')return palette(d,ui,expandedColor);
  if(panel==='bank')return bank(data,ui,section);
+ if(panel==='layers')return constructorLayers(data,ui,section);
  return '';
 }
 export const EXTRA_LABELS={heading:'Заголовок',text:'Текст',image:'Изображение',video:'Видео',divider:'Разделитель',button:'Кнопка',instruction:'Инструкция',materials:'Материалы',doc:'Материалы'};

@@ -1,0 +1,374 @@
+/*!
+ * builder-header — шапка окна конструктора: режим чтения и режим редактирования файла.
+ * Перенесено из прототипа builder-file-standarts (app/viewer.js → header(), app/styles.css .viewer-header);
+ * с макетом Figma не сверено, ссылки на узел нет.
+ * Кнопки, переключатель размеров и крестик — компоненты кита: button, tumbler, close-button (подключаются отдельно).
+ * Шапка задаёт только раскладку, разделители, последнюю редакцию, размер «Изменить» / «Сохранить» и кружок галочки.
+ * Режим: чтение — .bhd (без класса), редактирование — .bhd--editing (фон окна конструктора задаёт прототип).
+ * Блоки независимы, лишние просто не выводятся: .bhd__title, .bhd__center, .bhd__history, .bhd__zoom,
+ * .bhd__revision, .bhd__pill, close-button.
+ * Цвета и размеры — токены ui-kit (tokens.css подключается раньше). Поведение — builder-header.js (необязателен).
+ * https://github.com/MarieSmi/ui-kit/tree/main/components/builder-header
+ *
+ * Устройство: сетка из трёх колонок — название, пусто, действия справа; .bhd__center стоит по центру шапки
+ * абсолютно, чтобы переключатель размеров не сдвигался от ширины названия и кнопок.
+ */
+
+.bhd {
+  position: relative; box-sizing: border-box; flex: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(min-content, 1fr); align-items: center;
+  height: var(--inline_height-inline_height_4xl);
+  padding: 0 var(--offset-offset_st) 0 var(--offset-offset_xl);
+  font-family: var(--font-font-family-default), sans-serif; /* шрифт Inter подключает проект */
+  font-size: var(--font-font-size-font-size_m); font-weight: var(--font-font-weight-regular);
+  color: var(--text-text-color);
+}
+
+/* ---------- Название ---------- */
+.bhd__title {
+  display: flex; align-items: center; gap: var(--offset-offset_m); min-width: 0;
+  padding-right: var(--offset-offset_s);
+  font-size: var(--font-font-size-font-size_l); letter-spacing: -.2115px; /* нет токена */
+}
+.bhd__title-icon {
+  flex: none;
+  font: normal var(--icon-icon_size-icon-size_m)/1 var(--icon-font-family-m_icon_font-family); /* глиф cbuc-icons24 */
+  color: var(--icon-label_icon-color);
+}
+.bhd__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Центр: переключатель размеров экрана (tumbler) ---------- */
+.bhd__center { position: absolute; left: 50%; translate: -50% 0; }
+
+/* ---------- Справа ---------- */
+.bhd__actions { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: var(--offset-offset_m); flex: none; }
+.bhd__actions > .close-button { margin-left: var(--offset-offset_2xs); }
+
+/* История: кнопки btn--ghost; справа разделитель */
+.bhd__history { position: relative; display: flex; align-items: center; flex: none; gap: var(--offset-offset_m); padding-right: 13px; } /* 12 + разделитель — нет токена */
+.bhd__history::after {
+  content: ""; position: absolute; right: 0; top: 50%; translate: 0 -50%;
+  width: 1px; height: var(--inline_height-inline_height_m); /* толщина — нет токена */
+  background: var(--extra-unaccented_separator_color);
+}
+
+/* Масштаб: кнопки btn--link */
+.bhd__zoom { display: flex; align-items: center; flex: none; gap: var(--offset-offset_xs); }
+
+/* Последняя редакция: миниатюра и дата-ссылка (btn--link secondary); слева разделитель */
+.bhd__revision {
+  display: flex; align-items: center; flex: none; gap: var(--offset-offset_xs);
+  padding-left: var(--offset-offset_m);
+  border-left: 1px solid var(--extra-unaccented_separator_color); /* толщина — нет токена */
+  white-space: nowrap;
+}
+.bhd__revision-image {
+  display: block; flex: none;
+  width: var(--inline_height-inline_height_m); height: var(--inline_height-inline_height_m);
+  object-fit: cover; border-radius: var(--border-radius-border-radius_3xs);
+  background: var(--background-contrast-pale_color);
+}
+
+/* «Изменить» и «Сохранить» — кнопки btn--same-outlined размером из прототипа: 116 × 26 */
+.bhd__pill.btn {
+  --btn-h: 26px; /* нет токена */
+  width: 116px; /* нет токена */
+  justify-content: space-between;
+}
+.bhd__pill.bhd__pill--save { padding-right: 0; gap: var(--offset-offset_3xs); }
+.bhd__save-check {
+  display: grid; place-items: center; flex: none;
+  width: 26px; height: 26px; /* во всю высоту кнопки — нет токена */
+  border-radius: var(--components-button-border-radius_button);
+  font: normal var(--icon-icon_size-icon-size_s)/1 var(--icon-font-family-s_icon_font-family); /* глиф cbuc-icons */
+  color: var(--icon-contrast_icon-color); background: var(--background-contrast-success_color);
+}
+
+/*!
+ * tumbler — переключатель из 2–4 вариантов на общей подложке: вид списка, «ПК / Моб».
+ * Перенесён из кода Saby: Controls/Tumbler:Control (Tumbler.tsx, _Tumbler.less). Figma: component set
+ * «tumblerHorizontal» библиотеки «⚙️ Default components» (nuC4KFMiS36uDWDUp9wKGl). Свойства и состояния взяты
+ * из кода и живого примера, с макетом не сверялись.
+ * contrastBackground → .tumbler--contrast; inlineHeight → .tumbler--size-xs … -5xl (без класса — default);
+ * direction=vertical → .tumbler--vertical; readOnly → .is-readonly на .tumbler;
+ * выбранный пункт → .is-selected, aria-checked="true" или :checked у .tumbler__input; наведение → .is-hover (и :hover).
+ * Только CSS. Пункт — <label> с радиокнопкой (выбор по клику работает без JS) или <button> с классом .is-selected.
+ * Цвета и размеры — токены ui-kit (tokens.css подключается раньше).
+ * https://github.com/MarieSmi/ui-kit/tree/main/components/tumbler
+ *
+ * Устройство: .tumbler — подложка, .tumbler__item — пункт. Вид задаёт цвета пункта: --tb-fg / --tb-fg-h — текст
+ * в покое и при наведении, --tb-bg-h — фон при наведении, --tb-sel-bg / -fg / -sh — фон, текст и тень выбранного.
+ */
+
+/* ---------- Основа: подложка в тон (same), размер default ---------- */
+.tumbler {
+  --tb-h: var(--inline_height-inline_height_default);
+  --tb-pad: var(--offset-offset_m);
+  --tb-fs: var(--font-font-size-font-size_m);
+  --tb-sh-d: 0 0 var(--blur-shadow-blur_d) var(--color-shadow-color_d); /* shadow_d; смещение 0 0 — нет токена */
+  --tb-sh-b: 0 4px var(--blur-shadow-blur_b) var(--color-shadow-color_b); /* тень больших размеров; смещение 0 4px — нет токена */
+  --tb-sh: var(--tb-sh-d);
+
+  --tb-fg: var(--text-label_contrast_text-color);
+  --tb-fg-h: var(--text-text-color);
+  --tb-bg-h: var(--background-contrast-pale_color);
+  --tb-sel-bg: var(--background-background-color);
+  --tb-sel-fg: var(--text-text-color);
+  --tb-sel-sh: var(--tb-sh);
+
+  position: relative; box-sizing: border-box;
+  display: inline-flex; align-items: center; vertical-align: top;
+  max-width: 100%; height: var(--tb-h);
+  padding: 0 1px; gap: 1px; /* зазор 1px между пунктами и до края подложки — нет токена */
+  border-radius: var(--components-button-border-radius_button);
+  background: var(--background-contrast-pale_color);
+  font-family: var(--font-font-family-default), sans-serif; /* шрифт Inter подключает проект */
+  font-size: var(--tb-fs); font-weight: var(--font-font-weight-regular); line-height: normal;
+  user-select: none;
+}
+
+/* ---------- Пункт ---------- */
+.tumbler__item {
+  position: relative; box-sizing: border-box; z-index: 1;
+  display: flex; align-items: center; justify-content: center; flex: 1 1 auto; min-width: 0;
+  height: calc(var(--tb-h) - 2px); /* высота подложки минус зазор 1px сверху и снизу — нет токена */
+  margin: 0; padding: 0 var(--tb-pad); border: 0;
+  border-radius: var(--components-button-border-radius_button);
+  font: inherit; white-space: nowrap;
+  color: var(--tb-fg);
+  background: transparent;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+
+/* Радиокнопка пункта: невидима, но остаётся в фокусе и в форме */
+.tumbler__input {
+  position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: 0; padding: 0;
+  opacity: 0; pointer-events: none;
+}
+
+.tumbler__caption { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Иконка — глиф шрифта иконок (cbuc-icons) или svg, размер s */
+.tumbler__icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--icon-icon_size-icon-size_s); height: var(--icon-icon_size-icon-size_s);
+  font-family: var(--icon-font-family-s_icon_font-family); font-size: var(--icon-icon_size-icon-size_s);
+  font-weight: normal; font-style: normal; line-height: 1;
+  color: inherit;
+}
+.tumbler__icon svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.tumbler__caption + .tumbler__icon { margin-left: var(--offset-offset_s); }
+
+/* Счётчик: размер и цвет не зависят от размера и состояния пункта */
+.tumbler__counter {
+  flex: none; margin-left: var(--offset-offset_2xs);
+  font-size: var(--font-font-size-font-size_m);
+  color: var(--text-primary_text-color);
+}
+
+/* Фокус: в коде Saby — общий класс платформы, в кит не перенесён: обводка браузера вокруг пункта */
+.tumbler__item:has(> .tumbler__input:focus-visible) { outline: auto; outline-offset: 1px; } /* 1px — нет токена */
+
+/* ---------- Размер (inlineHeight): высота, поля пункта, размер шрифта ---------- */
+.tumbler--size-xs { --tb-h: var(--inline_height-inline_height_xs); --tb-pad: var(--offset-offset_xs); --tb-fs: var(--font-font-size-font-size_xs); }
+.tumbler--size-s { --tb-h: var(--inline_height-inline_height_s); --tb-pad: var(--offset-offset_st); --tb-fs: var(--font-font-size-font-size_s); }
+.tumbler--size-m { --tb-h: var(--inline_height-inline_height_m); }
+.tumbler--size-l { --tb-h: var(--inline_height-inline_height_l); --tb-fs: var(--font-font-size-font-size_l); }
+.tumbler--size-xl { --tb-h: var(--inline_height-inline_height_xl); --tb-pad: var(--offset-offset_l); --tb-fs: var(--font-font-size-font-size_xl); }
+.tumbler--size-2xl { --tb-h: var(--inline_height-inline_height_2xl); --tb-pad: var(--offset-offset_l); --tb-fs: var(--font-font-size-font-size_2xl); --tb-sh: var(--tb-sh-b); }
+.tumbler--size-3xl { --tb-h: var(--inline_height-inline_height_3xl); --tb-pad: var(--offset-offset_xl); --tb-fs: var(--font-font-size-font-size_3xl); --tb-sh: var(--tb-sh-b); }
+.tumbler--size-4xl { --tb-h: var(--inline_height-inline_height_4xl); --tb-pad: var(--offset-offset_xl); --tb-fs: var(--font-font-size-font-size_4xl); --tb-sh: var(--tb-sh-b); }
+.tumbler--size-5xl { --tb-h: var(--inline_height-inline_height_5xl); --tb-pad: var(--offset-offset_2xl); --tb-fs: var(--font-font-size-font-size_5xl); --tb-sh: var(--tb-sh-b); }
+
+/* ---------- contrastBackground: белая подложка с тенью и тёмный выбранный пункт — для серых областей ---------- */
+.tumbler--contrast {
+  --tb-fg: var(--text-text-color);
+  --tb-bg-h: var(--background-hover_background-color);
+  --tb-sel-bg: var(--extra-item_selected_color);
+  --tb-sel-fg: var(--extra-item_selected_text-color);
+  --tb-sel-sh: none;
+  background: var(--background-background-color);
+  box-shadow: var(--tb-sh);
+}
+
+/* ---------- direction=vertical: пункты столбцом, высота по содержимому ---------- */
+.tumbler--vertical {
+  flex-direction: column; height: auto; gap: 0;
+  padding: var(--offset-offset_3xs) var(--offset-offset_3xs) 0;
+}
+.tumbler--vertical .tumbler__item {
+  flex: none; height: auto;
+  margin-bottom: var(--offset-offset_3xs); padding: var(--offset-offset_m) var(--offset-offset_2xs);
+}
+
+/* ---------- Наведение на невыбранный пункт ---------- */
+.tumbler__item:is(:hover, .is-hover) { color: var(--tb-fg-h); background: var(--tb-bg-h); }
+
+/* ---------- Выбранный пункт ---------- */
+.tumbler__item:is(.is-selected, [aria-checked="true"], :has(> .tumbler__input:checked)) {
+  color: var(--tb-sel-fg);
+  background: var(--tb-sel-bg);
+  box-shadow: var(--tb-sel-sh);
+}
+
+/* ---------- readOnly: рамка вместо подложки, пункты не нажимаются ---------- */
+.tumbler.is-readonly {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-pale_border-color); /* толщина рамки 1px — нет токена */
+}
+.tumbler.is-readonly .tumbler__item { color: var(--text-readonly_text-color); background: transparent; cursor: default; pointer-events: none; }
+.tumbler.is-readonly .tumbler__item:is(.is-selected, [aria-checked="true"], :has(> .tumbler__input:checked)) {
+  color: var(--tb-sel-fg);
+  background: var(--tb-sel-bg);
+  outline: 1px solid var(--border-pale_border-color); /* толщина обводки 1px — нет токена */
+}
+
+/*!
+ * builder-window — окно конструктора: шапка, левый сайдбар, холст, правый сайдбар.
+ * Макета в Figma нет: раскладка взята из EditorWindow проекта saby-components
+ * (SitesEditor/_baseEditorTemplate/PopupTemplate) и с макетом не сверена.
+ * Части окна — компоненты кита: builder-header, left-sidebar, right-sidebar. Окно задаёт только сетку,
+ * фон конструктора и подложку холста; вид и поведение частей — в их компонентах.
+ * Цвета и размеры — токены ui-kit (tokens.css подключается раньше).
+ * https://github.com/MarieSmi/ui-kit/tree/main/components/builder-window
+ *
+ * Устройство: колонка «шапка + тело». Тело — строка: .lsb, .bw__canvas, .rsb. Сайдбары занимают высоту тела,
+ * холст — оставшуюся ширину. Отступ панели сайдбара от холста задают сами сайдбары (слева у своих панелей),
+ * холсту остаётся отступ слева от левого сайдбара.
+ */
+
+.bw {
+  box-sizing: border-box;
+  display: flex; flex-direction: column;
+  height: 100%; min-height: 0; overflow: hidden;
+  background: var(--components-constructor-constructor_background-color);
+  color: var(--text-text-color);
+  font-family: var(--font-font-family-default), sans-serif; /* шрифт Inter подключает проект */
+  font-size: var(--font-font-size-font-size_m); font-weight: var(--font-font-weight-regular);
+}
+
+/* Шапка — builder-header: своего фона у неё нет, лежит на фоне конструктора */
+.bw > .bhd { flex: none; }
+
+/* Тело: левый сайдбар, холст, правый сайдбар */
+.bw__body {
+  display: flex; align-items: stretch;
+  flex: 1 1 auto; min-height: 0;
+}
+.bw__body > .lsb, .bw__body > .rsb { flex: none; min-height: 0; }
+
+/* Холст: белая подложка со скруглением сверху, у нижнего края окна. Прокручивается сам */
+.bw__canvas {
+  position: relative; box-sizing: border-box;
+  isolation: isolate; /* z-index виджетов не выходит за холст: выделенный виджет не встаёт поверх панели «Страницы» */
+  flex: 1 1 auto; min-width: 0;
+  margin-left: var(--offset-offset_s);
+  overflow: auto;
+  scrollbar-width: none; /* полосы прокрутки нет, холст листается колесом и тачпадом */
+  border-radius: var(--border-radius-border-radius_s) var(--border-radius-border-radius_s) 0 0;
+  background: var(--background-background-color);
+}
+.bw__canvas::-webkit-scrollbar { display: none; }
+
+/* Пунктир родителя (.wg--level-2) — только у родителя выделенного виджета. Ховер родителя работает как раньше */
+.bw__canvas .wg--level-2:not(:has(> .wg.is-active)):not(:hover):not(.is-hover) { --wg-bd: transparent; }
+
+/* Страница на холсте: колонка виджетов по центру. Сверху место под плавающий тулбар виджета (40px),
+   по бокам и снизу — под кружки-плюсы (10px), см. components/widget */
+.bw__page {
+  box-sizing: border-box;
+  display: flex; flex-direction: column; gap: var(--offset-offset_2xl);
+  max-width: 960px; /* ширина колонки — нет токена */
+  margin: 0 auto;
+  padding: 48px var(--offset-offset_2xl); /* сверху 48 — под тулбар виджета, нет токена */
+}
+
+/*!
+ * close-button — кнопка закрытия окна или панели (крестик).
+ * Перенесена из кода Saby: Controls/extButtons:CloseButton (_CloseButton.less, CloseButton.tsx).
+ * Figma: component set «close/closeButton» библиотеки «⚙️ Default components» (nuC4KFMiS36uDWDUp9wKGl),
+ * ключ 8514357ba189f7dc239ccd8cce495173b10c8c99. Свойства и состояния взяты из кода, с макетом не сверялись.
+ * viewMode → .close-button--tool-button (по умолчанию) / --link-button / --functional-button / --external /
+ * --external-wide; size → .close-button--size-s / -m (по умолчанию) / -l; отступ справа → .close-button--offset;
+ * наведение и нажатие → .is-hover / .is-active (и :hover / :active).
+ * Крестик рисует сам компонент (маска на ::before), разметка — пустая кнопка с aria-label.
+ * Цвета и размеры — токены ui-kit (tokens.css подключается раньше).
+ * https://github.com/MarieSmi/ui-kit/tree/main/components/close-button
+ *
+ * Устройство: вид задаёт фон покоя, наведения и нажатия (--clb-bg-r / -h / -a) и цвет крестика (--clb-ic-r / -h),
+ * правила состояний внизу выбирают нужные.
+ */
+
+/* ---------- Основа: toolButton, размер m ---------- */
+.close-button {
+  --clb-size: var(--inline_height-inline_height_l);
+  --clb-icon: var(--components-button-closebutton-icon_size-closebutton);
+  --clb-bg-r: transparent;
+  --clb-bg-h: var(--background-contrast-pale_color);
+  --clb-bg-a: var(--background-contrast-pale_hover_color);
+  --clb-ic-r: var(--icon-secondary_icon-color);
+  --clb-ic-h: var(--icon-secondary_hover_icon-color);
+
+  box-sizing: border-box; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--clb-size); height: var(--clb-size); margin: 0; padding: 0; border: 0;
+  border-radius: var(--components-button-border-radius_button);
+  color: var(--clb-ic-r);
+  background: var(--clb-bg-r);
+  cursor: pointer; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Крестик — путь из CloseButton.tsx в квадрате 12×12, растянут на размер из токена */
+.close-button::before {
+  content: ""; flex: none; width: var(--clb-icon); height: var(--clb-icon); background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M11.7917 10.875C11.9306 10.9861 12 11.1389 12 11.3333C12 11.5278 11.9306 11.6806 11.7917 11.7917C11.7361 11.875 11.6667 11.9306 11.5833 11.9583C11.5 11.9861 11.4167 12 11.3333 12C11.25 12 11.1667 11.9861 11.0833 11.9583C11 11.9306 10.9306 11.875 10.875 11.7917L6 6.95833L1.125 11.7917C1.06944 11.875 1 11.9306 0.916667 11.9583C0.833333 11.9861 0.75 12 0.666667 12C0.583333 12 0.5 11.9861 0.416667 11.9583C0.333333 11.9306 0.263889 11.875 0.208333 11.7917C0.0694444 11.6806 0 11.5278 0 11.3333C0 11.1389 0.0694444 10.9861 0.208333 10.875L5.04167 6L0.208333 1.125C0.0694444 1.01389 0 0.861111 0 0.666667C0 0.472222 0.0694444 0.319444 0.208333 0.208333C0.319444 0.0694444 0.472222 0 0.666667 0C0.861111 0 1.01389 0.0694444 1.125 0.208333L6 5.04167L10.875 0.208333C10.9861 0.0694444 11.1389 0 11.3333 0C11.5278 0 11.6806 0.0694444 11.7917 0.208333C11.9306 0.319444 12 0.472222 12 0.666667C12 0.861111 11.9306 1.01389 11.7917 1.125L6.95833 6L11.7917 10.875Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M11.7917 10.875C11.9306 10.9861 12 11.1389 12 11.3333C12 11.5278 11.9306 11.6806 11.7917 11.7917C11.7361 11.875 11.6667 11.9306 11.5833 11.9583C11.5 11.9861 11.4167 12 11.3333 12C11.25 12 11.1667 11.9861 11.0833 11.9583C11 11.9306 10.9306 11.875 10.875 11.7917L6 6.95833L1.125 11.7917C1.06944 11.875 1 11.9306 0.916667 11.9583C0.833333 11.9861 0.75 12 0.666667 12C0.583333 12 0.5 11.9861 0.416667 11.9583C0.333333 11.9306 0.263889 11.875 0.208333 11.7917C0.0694444 11.6806 0 11.5278 0 11.3333C0 11.1389 0.0694444 10.9861 0.208333 10.875L5.04167 6L0.208333 1.125C0.0694444 1.01389 0 0.861111 0 0.666667C0 0.472222 0.0694444 0.319444 0.208333 0.208333C0.319444 0.0694444 0.472222 0 0.666667 0C0.861111 0 1.01389 0.0694444 1.125 0.208333L6 5.04167L10.875 0.208333C10.9861 0.0694444 11.1389 0 11.3333 0C11.5278 0 11.6806 0.0694444 11.7917 0.208333C11.9306 0.319444 12 0.472222 12 0.666667C12 0.861111 11.9306 1.01389 11.7917 1.125L6.95833 6L11.7917 10.875Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---------- Размер: площадь нажатия, крестик не меняется ---------- */
+.close-button--size-s { --clb-size: var(--inline_height-inline_height_m); }
+.close-button--size-m { --clb-size: var(--inline_height-inline_height_l); }
+.close-button--size-l { --clb-size: var(--inline_height-inline_height_xl); }
+
+/* ---------- Вид ---------- */
+/* linkButton (и link): без подложки, размер всегда s */
+.close-button.close-button--link-button {
+  --clb-size: var(--components-popup-inline_height_closebutton);
+  --clb-bg-h: transparent;
+  --clb-bg-a: transparent;
+}
+/* functionalButton: бледная подложка */
+.close-button--functional-button {
+  --clb-bg-r: var(--background-contrast-pale_color);
+  --clb-bg-h: var(--background-contrast-pale_hover_color);
+  --clb-bg-a: var(--background-contrast-pale_active_color);
+}
+/* external и externalWide: полупрозрачная подложка поверх картинки или снаружи окна, крестик белый */
+.close-button--external,
+.close-button--external-wide {
+  --clb-bg-r: var(--background-opacity-translucent_background-color);
+  --clb-bg-h: var(--background-opacity-translucent_hover_background-color);
+  --clb-bg-a: var(--background-opacity-translucent_active_background-color);
+  --clb-ic-r: var(--icon-contrast_icon-color);
+  --clb-ic-h: var(--icon-contrast_icon-color);
+}
+.close-button--external { border-radius: 50%; }
+/* externalWide: крестик прижат вправо, слева место под содержимое. В Saby ширина 100 % родителя, здесь её задаёт прототип */
+.close-button--external-wide {
+  justify-content: flex-end;
+  width: auto; min-width: calc(var(--inline_height-inline_height_l) * 2);
+  padding-right: calc((var(--inline_height-inline_height_l) - var(--clb-icon)) / 2);
+}
+
+/* ---------- Отступ справа (в Saby включён по умолчанию, здесь — классом) ---------- */
+.close-button--offset { margin-right: var(--offset-offset_s); }
+.close-button--functional-button.close-button--offset { margin-right: var(--air-air_m); }
+.close-button--external.close-button--offset,
+.close-button--external-wide.close-button--offset { margin-right: 0; }
+
+/* ---------- Состояния ---------- */
+.close-button:hover,
+.close-button.is-hover { color: var(--clb-ic-h); background: var(--clb-bg-h); }
+.close-button:active,
+.close-button.is-active { color: var(--clb-ic-h); background: var(--clb-bg-a); }
+/* Focus в коде Saby — общий класс платформы, в кит не перенесён: остаётся обводка браузера по :focus-visible */
