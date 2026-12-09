@@ -1,32 +1,22 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Интерактивный макет настройки задания Saby LMS">
-<title>Задания — Saby LMS · макет</title>
-<link rel="stylesheet" href="ui-kit.css?v=1.25"><link rel="stylesheet" href="frame.css?v=1.25.18-r2">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EAE9EE">
+  <meta name="description" content="Интерактивный прототип конструктора заданий Saby LMS">
+  <title>Карточка задания — Saby LMS</title>
+  <link rel="stylesheet" href="ui-kit.css?v=1.25"><link rel="stylesheet" href="styles.css?v=1.25.14"><link rel="stylesheet" href="widget-author.css?v=1.25.14"><link rel="stylesheet" href="widget-editor/inline-author.css?v=1.25.14"><link rel="stylesheet" href="content-sidebar.css?v=1.25.14"><link rel="stylesheet" href="question-type-menu.css?v=1.25.14">
+  <link rel="stylesheet" href="constructor-kit.css?v=1.25.18-r2"><link rel="stylesheet" href="constructor-layout-kit.css?v=1.25.18-r2"><link rel="stylesheet" href="constructor-alternate.css?v=1.25.18-r2">
+  <script type="importmap">{"imports":{"./widget-editor/bank-numbers.mjs":"./widget-editor/bank-numbers.mjs?v=1.25.14","./widget-editor/inline-author.mjs":"./widget-editor/inline-author.mjs?v=1.25.14","./widget-editor/question-author.mjs":"./widget-editor/question-author.mjs?v=1.25.14","./widget-editor/question-catalog.mjs":"./widget-editor/question-catalog.mjs?v=1.25.14","./widget-editor/question-learner.mjs":"./widget-editor/question-learner.mjs?v=1.25.14","./widget-editor/question-model.mjs":"./widget-editor/question-model.mjs?v=1.25.14","./widget-editor/type-navigation.mjs":"./widget-editor/type-navigation.mjs?v=1.25.14"}}</script>
+  <style>
+    .standalone-reopen { position: fixed; right: 24px; bottom: 24px; z-index: 20; }
+    .standalone-reopen[hidden] { display: none; }
+  </style>
 </head>
-<body class="registry-frame">
-<header class="df-head approval-head"><div class="df-head__link"><h1 class="df-head__title">Настройка задания <span class="df-head__ver">1.25.18-r2</span></h1></div><div class="df-head__sub df-head__sub--plain">Макет для электронного согласования</div></header>
-<button id="toggle-scenarios" class="scenario-toggle" aria-label="Показать или скрыть системную область" title="Системная область" aria-expanded="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16m-6-12 3 4-3 4"/></svg></button><div class="approval-layout">
- <main class="approval-stage" aria-label="Интерактивное демо"><div id="stage-holder"><iframe id="stage" title="Прототип настройки задания Saby LMS" src="demo.html?v=1.25.18-r2" loading="eager"></iframe></div></main>
- <aside class="df-panel approval-panel" aria-label="Системная область">
-  <div class="df-panel__top">
-   <div class="df-devices"><button class="df-device is-on" data-device="auto" title="Резиновый интерфейс" aria-label="Резиновый интерфейс"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5"/></svg></button><button class="df-device" data-device="laptop" title="Ноутбук 1024×768" aria-label="Ноутбук 1024×768"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="13" rx="2"/><path d="M2 19h20l-2 2H4z"/></svg></button><button class="df-device" data-device="monitor" title="Монитор 1600×900" aria-label="Монитор 1600×900"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg></button></div>
-   <div class="df-size" id="resolution">1024×768 · ноутбук (4:3)</div>
-   <section class="df-card df-card--scen">
-    <div class="df-group">Вид карточки</div><div id="layout-options" class="df-options" role="radiogroup" aria-label="Вид карточки"></div><div class="df-group state-heading"><span>Заполненность</span></div>
-    <div id="fill-options" class="df-options" role="radiogroup" aria-label="Заполненность"><button type="button" class="df-radio is-on"><span class="df-radio__box"></span><span class="df-radio__text">Типовая</span></button></div>
-    <div id="context-options"></div>
-    <div class="df-group" id="entry-heading">Точки входа</div>
-    <div id="entry-options" class="df-options" role="radiogroup" aria-label="Точки входа"></div>
-    <div class="df-group" id="action-heading">Действия</div>
-    <div id="action-options" class="df-options" aria-label="Действия"></div>
-   </section>
-  </div>
-  <div class="df-card approval-sticker"><div class="approval-status">◉ Не показывали</div><div class="df-links"><div class="df-link"><span>Design: <b>Команда проекта</b></span></div><div class="df-link"><span>Develop: <b>Прототип</b></span></div></div></div>
- </aside>
-</div>
-<script src="frame.js?v=1.25.18-r2" defer></script>
+<body data-standalone-view="card">
+  <div id="app"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <link rel="stylesheet" href="registry.css?v=1.25.10"><script src="registry-assets.js?v=1.25.2" defer></script><script src="registry.js?v=1.25.10" defer></script><script type="module" src="app.js?v=publications-1"></script>
 </body>
 </html>

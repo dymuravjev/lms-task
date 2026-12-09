@@ -36,9 +36,20 @@ const seedQuestions=[
 const clone=x=>JSON.parse(JSON.stringify(x));
 const sections=ids=>[{id:'welcome',title:'Приветствие',kind:'welcome',questions:[],extras:[]},{id:'grammar',title:'Грамматика',kind:'grammar',questions:ids.filter(x=>x!==6),extras:[]},{id:'written',title:'Письменная часть',kind:'written',questions:ids.filter(x=>x===6),extras:[]},{id:'passed',title:'Итог: Сдал',kind:'passed',questions:[],extras:[]},{id:'failed',title:'Итог: Не сдал',kind:'failed',questions:[],extras:[]}];
 const initial=()=>({title:'Онлайн тест на уровень английского языка',threshold:10,max:38,questions:clone(seedQuestions),variants:[{id:1,title:'Вариант 1',method:'manual',sections:sections([1,2,6])},{id:2,title:'Вариант 2',method:'manual',sections:sections([3,4,5])},{id:3,title:'Вариант 3',method:'auto',sections:sections([1,4])},{id:4,title:'Вариант 4',method:'auto',sections:sections([2])}],published:false,comments:[],log:[]});
-const alternateLayout=new URLSearchParams(location.search).get('layout')==='constructor';
-const STORE='lms-task/prototype/v1'+(alternateLayout?'/constructor':'');let templateKey='test';const modelKey=()=>templateKey==='test'?STORE:STORE+'/'+templateKey;
-let data=initial();try{const saved=JSON.parse(localStorage.getItem(STORE));if(saved&&Array.isArray(saved.questions)&&Array.isArray(saved.variants))data=saved}catch(e){}
+const standaloneView = document.body.dataset.standaloneView;
+const alternateLayout = standaloneView === 'survey';
+const baseStore = 'lms-task/prototype/v1';
+const STORE = baseStore + (alternateLayout ? '/constructor' : standaloneView === 'card' ? '/variant-a' : '');
+let templateKey = 'test';
+const modelKey = () => templateKey === 'test' ? STORE : STORE + '/' + templateKey;
+let data = initial();
+try {
+  const snapshot = localStorage.getItem(STORE);
+  const saved = JSON.parse(snapshot ?? (standaloneView === 'card' ? localStorage.getItem(baseStore) : null));
+  if (saved && Array.isArray(saved.questions) && Array.isArray(saved.variants)) data = saved;
+  // Copy the old shared card once so subsequent registry edits stay in main.
+  if (standaloneView === 'card' && snapshot === null) localStorage.setItem(STORE, JSON.stringify(data));
+} catch {}
 let view='questions',variantId=1,sectionId='grammar',widgetId=1,selectedQ=2,masterOpen=false,masterDocked=false,cardExpanded=false,editorBaseline=null,expanded=new Set(['grammar','written']),device='desktop',preview=false,answerSelection={},searchText='',filter='all',tab='main',panel=null,modal=null,pop=null,bulk=false,checked=new Set(),undoStack=[],redoStack=[],toastTimer;
 const app=document.getElementById('app');
 const persist=()=>{try{localStorage.setItem(modelKey(),JSON.stringify(demoFill==='typical'?data:typicalData));if(alternateLayout&&demoFill==='first'&&activeScreen==='questions')localStorage.setItem(modelKey()+'/first',JSON.stringify(data))}catch(e){}};
@@ -125,6 +136,16 @@ function ensureHost(){
  if(taskHost)return;
  app.innerHTML=homePage()+'<div class="task-panel" id="task-panel" aria-label="Настройка задания"></div>';
  taskHost=document.getElementById('task-panel');
+ if (standaloneView) {
+   app.querySelector('.lms-home').inert = true;
+   const reopen = document.createElement('button');
+   reopen.type = 'button';
+   reopen.className = 'primary-btn standalone-reopen';
+   reopen.textContent = alternateLayout ? 'Открыть опрос' : 'Открыть карточку задания';
+   reopen.hidden = true;
+   reopen.addEventListener('click', () => navigate('questions'));
+   app.append(reopen);
+ }
 }
 
 // Compatibility with the classic registry script, which calls these glyph renderers.
@@ -139,7 +160,7 @@ let constructorContentsOpen=true,constructorPanel=null,constructorFontExpanded=n
 const constructorCollapsed=new Set();
 const screenName=()=>!cardOpen?(backgroundPage==='tasks'?registry.screen():'home'):tab==='main'?view:tab;
 function restoreTypical(){if(demoFill==='typical'){typicalData=data;typicalUndo=undoStack;typicalRedo=redoStack}else{data=typicalData;undoStack=typicalUndo;redoStack=typicalRedo}demoFill='typical'}
-function currentRoute(){return !cardOpen?(backgroundPage==='tasks'?registry.hash():'#home'):tab!=='main'?'#'+tab:view==='editor'?'#variant/'+variantId:'#'+view}
+function currentRoute(){return !cardOpen?(standaloneView?'#closed':backgroundPage==='tasks'?registry.hash():'#home'):tab!=='main'?'#'+tab:view==='editor'?'#variant/'+variantId:'#'+view}
 function saveRoute(){history.replaceState(null,'',currentRoute())}
 function applyFill(screen,fill){
  restoreTypical();activeScreen=screen;demoFill=fill||'typical';screenFill[screen]=demoFill;
@@ -151,7 +172,41 @@ function applyFill(screen,fill){
    else if(registry.state.syntheticFilter){registry.state.filter='all';registry.state.syntheticFilter=false}
  }
  if(screen==='questions'){
-   if(fill==='first'){progressiveContentsDocked=true;collapsedProgressiveVariants.clear();data.questions=[];data.variants=[];data.progressive={activeVariantId:null,firstDraft:blankAuthorQuestion(FIRST_DRAFT_ID)};selectedQ=null;widgetId=FIRST_DRAFT_ID;if(alternateLayout){constructorForceStructure=false;constructorCollapsed.clear();data.title='Новое задание';data.threshold=0;data.max=10;data.published=false;data.progressive.firstDraft=null;try{const saved=JSON.parse(localStorage.getItem(modelKey()+'/first'));if(saved&&Array.isArray(saved.questions)&&Array.isArray(saved.variants))data=saved}catch{}widgetId=activeAuthorVariant()?.sections.flatMap(s=>s.questions)[0]||null}}
+   if (fill === 'first') {
+     progressiveContentsDocked = true;
+     collapsedProgressiveVariants.clear();
+     data.questions = [];
+     data.variants = [];
+     data.progressive = {activeVariantId: null, firstDraft: blankAuthorQuestion(FIRST_DRAFT_ID)};
+     selectedQ = null;
+     widgetId = FIRST_DRAFT_ID;
+
+     if (alternateLayout) {
+       constructorForceStructure = false;
+       constructorCollapsed.clear();
+       data.title = 'Опрос по заданию';
+       data.threshold = 0;
+       data.max = 10;
+       data.published = false;
+       data.progressive.firstDraft = null;
+       let saved;
+       try {
+         saved = JSON.parse(localStorage.getItem(modelKey() + '/first'));
+       } catch {}
+       if (saved && Array.isArray(saved.questions) && Array.isArray(saved.variants)) {
+         data = saved;
+       } else {
+         const question = {
+           ...blankAuthorQuestion(1),
+           title: 'Как вам задание?',
+           description: 'Выберите один вариант ответа.',
+         };
+         data.questions.push(question);
+         newAuthorVariant().sections[0].questions.push(question.id);
+       }
+       widgetId = activeAuthorVariant()?.sections.flatMap(section => section.questions)[0] ?? null;
+     }
+   }
    if(fill==='max'){for(let i=0;i<28;i++){const q=clone(seedQuestions[i%seedQuestions.length]);q.id=nextId(data.questions);q.title=['Выберите подходящий ответ','Определите значение выражения','Сопоставьте грамматические формы','Заполните пропуски в предложении'][i%4]+' · '+(i+7);data.questions.push(q)}}
    if(fill==='emptySearch')searchText='нет совпадений';
    if(fill==='emptyFilter'){data.questions.forEach(q=>q.verification='auto');filter='manual'}
@@ -175,7 +230,17 @@ function applyFill(screen,fill){
 function switchDemoScreen(){const screen=screenName();if(activeScreen===screen)return;restoreTypical();if(screen==='editor'&&getV()){if(!getV().sections.some(s=>s.id===sectionId))sectionId=getV().sections[0].id;widgetId=getS()?.questions[0]||null}applyFill(screen,screenFill[screen]||'typical')}
 function readRoute(){
  restoreTypical();panel=null;modal=null;pop=null;constructorPanel=null;constructorRightMode='docked';preview=false;masterOpen=false;masterDocked=false;cardExpanded=false;
- const hash=location.hash;
+ let hash = location.hash;
+ if (standaloneView) {
+   if (hash === '#closed') {
+     cardOpen = false;
+     return;
+   }
+   if (alternateLayout || !hash || hash === '#home' || hash.startsWith('#tasks')) {
+     hash = '#questions';
+     if (location.hash && location.hash !== hash) history.replaceState(null, '', hash);
+   }
+ }
  if(!hash||hash==='#home'||hash.startsWith('#tasks')){
    cardOpen=false;templateTitle=null;view='questions';tab='main'; backgroundPage=hash==='#home'?'home':'tasks';
    if(backgroundPage==='tasks')registry.read(hash||'#tasks/school');
@@ -190,13 +255,22 @@ function readRoute(){
 function goRegistry(){
  closeWidgetEditor();backgroundPage='tasks';const h=registry.hash();if(location.hash===h){readRoute();render()}else location.hash=h
 }
-function closeTaskCard(){if(backgroundPage==='tasks')goRegistry();else navigate('home')}
+function closeTaskCard(){
+ if (standaloneView) {
+   navigate('closed');
+ } else if (backgroundPage === 'tasks') {
+   goRegistry();
+ } else {
+   navigate('home');
+ }
+}
 function openRegistryTemplate(id){
  const t=registry.getTemplate(id);restoreTypical();persist();templateKey=t.id;let next=t.draft?{...initial(),title:t.title,threshold:0,max:t.points,variants:[],questions:[]}:t.id==='test'?initial():{...initial(),title:t.title,max:t.points,threshold:Math.min(10,t.points)};
  try{const saved=JSON.parse(localStorage.getItem(modelKey()));if(saved&&Array.isArray(saved.questions)&&Array.isArray(saved.variants))next=saved}catch{}
  data=next;typicalData=data;undoStack=[];redoStack=[];typicalUndo=undoStack;typicalRedo=redoStack;templateTitle=null;demoFill='typical';screenFill.questions='typical';screenFill.comparison='typical';screenFill.editor='typical';selectedQ=2;activeScreen='questions';backgroundPage='tasks';navigate('questions')
 }
 function backgroundRender(){
+ if (standaloneView && !firstRender) return;
  const home=document.querySelector('.lms-home');const pane=document.getElementById('registry-pane');if(!home||!pane)return;
  home.classList.toggle('is-registry',backgroundPage==='tasks');
  const accordion=home.querySelector('.accordion');if(accordion.dataset.context!==backgroundPage){accordion.innerHTML=homeAccordion(backgroundPage==='tasks'?registryHomeNav:homeNav);accordion.dataset.context=backgroundPage}const regNav=home.querySelector('[data-action="openTasks"]');regNav?.classList.toggle('is-selected',backgroundPage==='tasks');
@@ -206,7 +280,7 @@ function navigate(target,id){
  closeWidgetEditor();if(target==='editor'&&demoFill!=='typical'&&!typicalData.variants.some(v=>v.id===Number(id))&&data.variants.some(v=>v.id===Number(id))){
    view='editor';tab='main';cardOpen=true;variantId=Number(id);sectionId=getV().sections[0].id;widgetId=getS().questions[0]||null;activeScreen='editor';masterOpen=false;masterDocked=false;editorBaseline=clone(data);panel=null;modal=null;pop=null;saveRoute();render();return
  }const hash=target==='editor'?`#variant/${id}`:`#${target}`;modal=null;pop=null;panel=null;if(location.hash===hash){readRoute();render()}else location.hash=hash}
-function setCardTab(id){closeWidgetEditor();if(id==='feed')id='settings';if(!['main','answers','statistics','chat','settings'].includes(id))return;panel=null;modal=null;pop=null;if(tab!==id){attachmentName='';feedParticipants=false}tab=id;cardOpen=true;switchDemoScreen();saveRoute();render()}
+function setCardTab(id){if(alternateLayout)return;closeWidgetEditor();if(id==='feed')id='settings';if(!['main','answers','statistics','chat','settings'].includes(id))return;panel=null;modal=null;pop=null;if(tab!==id){attachmentName='';feedParticipants=false}tab=id;cardOpen=true;switchDemoScreen();saveRoute();render()}
 window.addEventListener('hashchange',()=>{closeWidgetEditor();readRoute();render()});readRoute();
 function taskTab(id,title,icon){const selected=tab===id;return `<button class="tabs__item ${id==='main'?'tabs__item--main':''} ${selected?'is-selected':''}" role="tab" aria-selected="${selected}" title="${esc(title)}" aria-label="${esc(title)}" data-action="tab" data-id="${id}">${icon?`<span class="tabs__icon">${ico(icon)}</span>`:`<span class="tabs__caption" data-caption="${esc(title)}">${esc(title)}</span>`}</button>`}
 function header(){return `<header class="app-header"><div class="header-top"><button class="threshold" data-action="threshold" title="Настроить порог сдачи"><span>Порог сдачи</span><span class="value">${data.threshold} из ${data.max} баллов</span></button><div class="header-actions"><button class="publish ${data.published?'is-published':''}" data-action="publish">${data.published?'Опубликовано':'Опубликовать'}</button><button class="btn-save" data-action="save" aria-label="Сохранить" title="Сохранить">${ico('check')}</button></div></div><div class="tabs tabs--size-4xl tabs--no-border tabs--padding-null task-tabs" role="tablist" aria-label="Вкладки задания">${taskTab('main',templateTitle||data.title)}<span class="tabs__space"></span>${taskTab('answers','Ответы')}${taskTab('statistics','Аналитика')}${taskTab('chat','Переписка','chat')}${taskTab('settings','Настройки задания','sliders')}</div></header>`}
@@ -536,7 +610,14 @@ function secondary(){
  return `<div class="secondary-view"><h2>${tab==='answers'?'Ответы':'Аналитика'}</h2>${tab==='answers'?`<div class="table-wrap"><table class="comparison-table answer-table"><thead><tr><th>Ученик</th><th>Вариант</th><th>Баллы</th><th>Результат</th></tr></thead><tbody>${res.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.variant}</td><td>${r.score} из ${data.max}</td><td class="${r.score>=data.threshold?'answer-pass':'answer-fail'}">${r.score>=data.threshold?'Сдал':'Не сдал'}</td></tr>`).join('')}</tbody></table>${res.length?'':'<div class="empty context-empty"><strong>Пока нет ответов</strong><span>Здесь появятся результаты учеников после прохождения задания.</span></div>'}</div>`:`<div class="metric-row"><div class="metric"><strong>${data.variants.length}</strong><small>Варианты</small></div><div class="metric"><strong>${res.length}</strong><small>Прошли задание</small></div><div class="metric"><strong>${passed}</strong><small>Сдали</small></div><div class="metric"><strong>${res.length-passed}</strong><small>Не сдали</small></div></div>${res.length?`<div class="stat-breakdown"><h3>Результаты прохождения</h3><div class="stat-bar"><span style="width:${100*passed/res.length}%"></span></div><div>Сдали: ${passed} · Не сдали: ${res.length-passed}</div></div>`:'<div class="empty">Статистика появится после прохождения задания.</div>'}<p class="demo-muted">Демонстрационные данные, без подключения к LMS.</p>`}</div>`
 }
 function notifyFrame(){if(window.parent!==window)window.parent.postMessage({type:'lms-demo-state',route:currentRoute(),state:{screen:screenName(),fill:demoFill,master:masterWidth,drawer:masterOpen?(masterDocked?'docked':'open'):'closed',role:registry.state.role,registryTab:registry.state.tab,progressive:isProgressiveView(),progressiveStructure:hasAuthorStructure()}},location.origin)}
-function render(focusSearch=false){closeCanvasTypeMenu();const panelScroll=document.querySelector('.ctor-panel-scroll,.shop__list')?.scrollTop||0;let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas,.constructor-scroll')?.scrollTop||0;ensureHost();backgroundRender();canvasAuthorMounts.splice(0).forEach(m=>m.destroy());taskHost.classList.toggle("is-alternate",isConstructorView());taskHost.innerHTML=isConstructorView()?'<div class="bw constructor-shell">'+constructorHeader()+constructorView()+'</div>':`<div class="app-shell master-width-${masterWidth}">${header()}${rail()}<section class="workspace ${view==='editor'&&tab==='main'?'is-constructor':''}">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;mountCanvasAuthor();if(isConstructorView())mountConstructorSidebar();const ctorScroll=taskHost.querySelector('.ctor-panel-scroll,.shop__list');if(ctorScroll)ctorScroll.scrollTop=panelScroll;taskHost.inert=!cardOpen;taskHost.setAttribute("aria-hidden",String(!cardOpen));if(firstRender){firstRender=false;requestAnimationFrame(()=>requestAnimationFrame(()=>taskHost.classList.toggle("is-open",cardOpen)))}else taskHost.classList.toggle("is-open",cardOpen);taskHost.classList.toggle('is-expanded',cardExpanded);if(view==='editor'||isConstructorView()){const el=document.querySelector('.editor-canvas,.constructor-scroll');if(el)el.scrollTop=scroll}renderSide();renderModal();renderPop();notifyFrame();if(focusSearch){let inp=document.getElementById('search');if(inp){inp.focus();try{inp.setSelectionRange(caret??inp.value.length,caret??inp.value.length)}catch(e){}}}}
+function render(focusSearch=false){closeCanvasTypeMenu();const panelScroll=document.querySelector('.ctor-panel-scroll,.shop__list')?.scrollTop||0;let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas,.constructor-scroll')?.scrollTop||0;ensureHost();backgroundRender();canvasAuthorMounts.splice(0).forEach(m=>m.destroy());taskHost.classList.toggle("is-alternate",isConstructorView());taskHost.innerHTML=isConstructorView()?'<div class="bw constructor-shell">'+constructorHeader()+constructorView()+'</div>':`<div class="app-shell master-width-${masterWidth}">${header()}${rail()}<section class="workspace ${view==='editor'&&tab==='main'?'is-constructor':''}">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;mountCanvasAuthor();if(isConstructorView())mountConstructorSidebar();const ctorScroll=taskHost.querySelector('.ctor-panel-scroll,.shop__list');if(ctorScroll)ctorScroll.scrollTop=panelScroll;taskHost.inert=!cardOpen;taskHost.setAttribute("aria-hidden",String(!cardOpen));
+ if (standaloneView) {
+   const reopen = app.querySelector('.standalone-reopen');
+   const wasHidden = reopen.hidden;
+   reopen.hidden = cardOpen;
+   if (!cardOpen && wasHidden) reopen.focus();
+ }
+ if(firstRender){firstRender=false;requestAnimationFrame(()=>requestAnimationFrame(()=>taskHost.classList.toggle("is-open",cardOpen)))}else taskHost.classList.toggle("is-open",cardOpen);taskHost.classList.toggle('is-expanded',cardExpanded);if(view==='editor'||isConstructorView()){const el=document.querySelector('.editor-canvas,.constructor-scroll');if(el)el.scrollTop=scroll}renderSide();renderModal();renderPop();notifyFrame();if(focusSearch){let inp=document.getElementById('search');if(inp){inp.focus();try{inp.setSelectionRange(caret??inp.value.length,caret??inp.value.length)}catch(e){}}}}
 
 const formField=(label,name,value,type='text',extra='')=>`<div class="field"><label for="f-${name}">${esc(label)}</label><input id="f-${name}" name="${name}" value="${esc(value)}" type="${type}" ${extra}></div>`;
 const selectField=(label,name,items,value)=>`<div class="field"><label for="f-${name}">${esc(label)}</label><select id="f-${name}" name="${name}">${items.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
@@ -727,7 +808,13 @@ document.addEventListener('click',e=>{
     case 'progressiveAddQuestion':if(isConstructorView()){constructorPanel='shop';render()}else addAuthorItem('question');return;
     case 'progressiveAddVariant':if(isConstructorView())constructorNewVariant();else addAuthorItem('variant');return;
     case 'constructorContents':{if(constructorContentsOpen&&(constructorHasStructure()||constructorForceStructure))constructorContentsOpen=false;else{constructorContentsOpen=true;constructorForceStructure=true}render();return;}
-    case 'constructorMore':showPop(el,[{label:'Варианты',action:'navigate',id:'comparison'},{label:'Ответы',action:'tab',id:'answers'},{label:'Аналитика',action:'tab',id:'statistics'},{label:'Переписка',action:'tab',id:'chat'},{label:'Порог сдачи',action:'threshold'},{label:'Настройки задания',action:'settings'}]);return;
+    case 'constructorMore':
+      showPop(el, [
+        {label:'Добавить вариант', action:'constructorNewVariant'},
+        {label:'Порог сдачи', action:'threshold'},
+        {label:'Настройки задания', action:'settings'},
+      ]);
+      return;
     case 'constructorStyle':showPop(el,[{label:'Показать обложку',action:'constructorCover',id:'yes',mark:data.constructorCover!==false},{label:'Без обложки',action:'constructorCover',id:'no',mark:data.constructorCover===false}]);return;
     case 'constructorCover':{const d=constructorDesign(data);d.settings.cover=id==='yes';change(()=>data.constructorDesign=d,'Изменено оформление');render();return;}
     case 'constructorRestore':if(editorBaseline&&JSON.stringify(data)!==JSON.stringify(editorBaseline))showModal('resetEditor');else toast('Нет изменений для сброса');return;
