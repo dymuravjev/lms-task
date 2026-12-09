@@ -110,11 +110,38 @@ const homeNav=[
   ['catalog','Каталог'],['documents','Документы'],['contacts','Контакты','94'],['meetings','Встречи'],
   ['calendar','Календарь',true],['student','Профиль'],['gear','Настройки']
 ];
-const accordionGlyphs={books:'e913',building:'e95a',courses:'e959',tasks:'e943',inbox:'e93c',people:'e938',student:'e970',client:'e96f',sales:'e926',money:'e936',catalog:'e930',documents:'e93e',contacts:'e928',meetings:'e979',calendar:'e94b',gear:'e92d'};
+const accordionGlyphs={books:'e913',building:'e95a',courses:'e959',tasks:'e943',registryTasks:'e93a',inbox:'e93c',people:'e938',student:'e970',client:'e96f',sales:'e926',money:'e936',catalog:'e930',documents:'e93e',contacts:'e928',meetings:'e979',calendar:'e94b',gear:'e92d'};
 
-const registryHomeNav=[['courses','Курсы'],['calendar','Занятия'],['tasks','Задания'],['inbox','Согласования'],['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['client','Клиенты'],['money','Деньги'],['catalog','Каталог'],['documents','Диск'],['books','База знаний'],['contacts','Контакты'],['meetings','Встречи'],['building','Помещения'],['calendar','Календарь',true],['profile','Профиль'],['gear','Настройки']];
-const homeNavItem=([icon,label,extra])=>`<button class="accordion__item" aria-label="${esc(label)}" ${label==='Задания'?'data-action="openTasks" title="Открыть раздел Задания"':'data-action="homeFeedback" data-id="'+esc(label)+'"'}><span class="accordion__icon" aria-hidden="true">${label==='Календарь'?'<span class="accordion-date-icon">7</span>':icon==='profile'&&window.RegistryAssets?.profile?'<img class="reg-account-avatar" src="'+window.RegistryAssets.profile+'" alt="">':accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon)}</span><span class="accordion__title">${label}</span>${extra===true?'<small class="accordion__extra">›</small>':extra?`<small class="accordion__extra">${extra}</small>`:''}</button>`;
-function homeAccordion(items){return items.map(homeNavItem).join('')}
+const registryHomeNav=[
+  ['courses','Курсы'],['calendar','Занятия'],['registryTasks','Задания'],['inbox','Входящие',[5,145]],
+  ['people','Сотрудники',true],['student','Ученики'],['sales','Продажи'],['catalog','Каталог'],
+  ['documents','Документы'],['contacts','Контакты','1'],['meetings','Встречи'],['calendar','Календарь',true],
+  ['profile','Мельников Д.'],['gear','Настройки']
+];
+function homeNavItem([icon,label,extra],inRegistry){
+  const profile=icon==='profile';
+  const actions=label==='Задания'
+    ? 'data-action="openTasks" title="Открыть раздел Задания"'
+    : `data-action="homeFeedback" data-id="${esc(profile?'Профиль':label)}"`;
+  let glyph;
+  if(label==='Календарь'){
+    glyph=`<span class="accordion-date-icon">${inRegistry?9:7}</span>`;
+  }else if(profile&&window.RegistryAssets?.profile){
+    glyph=`<img class="reg-account-avatar" src="${window.RegistryAssets.profile}" alt="">`;
+  }else{
+    glyph=accordionGlyphs[icon]?String.fromCodePoint(parseInt(accordionGlyphs[icon],16)):homeIcon(icon);
+  }
+  let detail='';
+  if(Array.isArray(extra)){
+    detail=`<small class="accordion__extra"><span class="accordion__count--attention">${extra[0]}</span><span>${extra[1]}</span></small>`;
+  }else if(extra===true){
+    detail=inRegistry?'<span class="accordion__extra" aria-hidden="true"><i class="accordion__chevron"></i></span>':'<small class="accordion__extra">›</small>';
+  }else if(extra){
+    detail=`<small class="accordion__extra">${extra}</small>`;
+  }
+  return `<button class="accordion__item" aria-label="${esc(label)}" ${actions}><span class="accordion__icon" aria-hidden="true">${glyph}</span><span class="accordion__title">${esc(label)}</span>${detail}</button>`;
+}
+function homeAccordion(items){return items.map(item=>homeNavItem(item,items===registryHomeNav)).join('')}
 function homePage(){
  const weekdays=['пн','вт','ср','чт','пт','сб','вс'];
  return `<div class="lms-home" aria-label="Главная страница Saby LMS">
@@ -164,7 +191,7 @@ let progressiveContentsDocked=true,collapsedProgressiveVariants=new Set();
 const canvasAuthorMounts=[];
 let closeCanvasTypeMenu=()=>{};
 const screenFill={chat:(data.comments?.length?'typical':'first'),answers:'first',...(alternateLayout?{questions:hasSurveyDraft?'typical':'first'}:{})};
-let constructorContentsOpen=true,constructorPanel=null,constructorFontExpanded=null,constructorColorExpanded=null,constructorForceStructure=false,constructorRightMode='docked',constructorLastPanel='shop',constructorRightTimer=null;
+let constructorContentsOpen=true,constructorPanel=null,constructorFontExpanded=null,constructorColorExpanded=null,constructorForceStructure=false,constructorRightMode='hover',constructorLastPanel='shop',constructorRightTimer=null;
 const constructorCollapsed=new Set();
 const screenName=()=>!cardOpen?(backgroundPage==='tasks'?registry.screen():'home'):tab==='main'?view:tab;
 function restoreTypical(){if(demoFill==='typical'){typicalData=data;typicalUndo=undoStack;typicalRedo=redoStack}else{data=typicalData;undoStack=typicalUndo;redoStack=typicalRedo}demoFill='typical'}
@@ -261,7 +288,7 @@ function applyFill(screen,fill){
 }
 function switchDemoScreen(){const screen=screenName();if(activeScreen===screen)return;restoreTypical();if(screen==='editor'&&getV()){if(!getV().sections.some(s=>s.id===sectionId))sectionId=getV().sections[0].id;widgetId=getS()?.questions[0]||null}applyFill(screen,screenFill[screen]||'typical')}
 function readRoute(){
- restoreTypical();panel=null;modal=null;pop=null;constructorPanel=null;constructorRightMode='docked';preview=false;masterOpen=false;masterDocked=false;cardExpanded=false;
+ restoreTypical();panel=null;modal=null;pop=null;constructorPanel=null;constructorRightMode='hover';preview=false;masterOpen=false;masterDocked=false;cardExpanded=false;
  let hash = location.hash;
  if (standaloneView) {
    if (hash === '#closed') {
@@ -505,8 +532,15 @@ function constructorProgress(){
  const v=activeAuthorVariant(),ids=v?.sections.flatMap(s=>s.questions)||[],total=ids.length,done=ids.filter(id=>{const a=answerSelection[id];return Array.isArray(a)?a.length>0:a!=null&&String(a).trim()!==''}).length;
  return '<div class="ctor-progress" aria-label="Прогресс прохождения"><span>Выполнено <span data-ctor-progress-done>'+done+'</span> из '+total+'</span><progress max="'+Math.max(1,total)+'" value="'+done+'"></progress></div>';
 }
+const compactDockScene = matchMedia('(max-width:1120px)');
+compactDockScene.addEventListener('change', () => {
+ if (isConstructorView() && constructorPanel && constructorRightMode === 'docked') render();
+});
 function constructorView(){
- ensureProgressive();const qs=constructorQuestions(),v=activeAuthorVariant(),s=constructorCurrentSection(),d=constructorDesign(data),structure=(constructorHasStructure()||constructorForceStructure)&&constructorContentsOpen&&!preview;
+ ensureProgressive();const qs=constructorQuestions(),v=activeAuthorVariant(),s=constructorCurrentSection(),d=constructorDesign(data);
+ const rightDocked = !!constructorPanel && constructorRightMode === 'docked' && !preview;
+ const structure = (constructorHasStructure() || constructorForceStructure) && constructorContentsOpen
+   && !preview && !(rightDocked && compactDockScene.matches);
  const extras=s?.extras||[],special=s&&['welcome','result','passed','failed'].includes(s.kind);
  const cover=d.settings.cover?'<div class="constructor-cover"><span class="constructor-cover-shape" aria-hidden="true"></span><span class="constructor-cover-shape shape-right" aria-hidden="true"></span><span class="constructor-cover-dot" aria-hidden="true"></span>'+(preview?'<h1>'+esc(data.title)+'</h1>':'<input class="constructor-cover-title" data-constructor-title aria-label="Название на обложке" value="'+esc(data.title==='Новое задание'?'':data.title)+'" placeholder="Новое задание">')+'</div>':'';
  const navTitle=v&&v.sections.length>1&&s?'<div class="ctor-page-heading"><span>'+esc(v.title)+'</span><h2>'+esc(s.title)+'</h2>'+(!preview?ib('dotsH','constructorPageMenu','Действия страницы','',s.id):'')+'</div>':'';
@@ -514,7 +548,7 @@ function constructorView(){
  const footer='<div class="constructor-footer">'+(preview&&prevPage?'<button class="ctor-prev" data-action="constructorPreviewPage" data-id="'+esc(prevPage.id)+'">Назад</button>':'')+'<button class="primary-btn constructor-submit" data-action="'+(preview?(nextPage?'constructorPreviewPage':'submitPreview'):'constructorSend')+'" '+(preview&&nextPage?'data-id="'+esc(nextPage.id)+'"':'')+'>'+(preview&&nextPage?'Далее':'Отправить')+'</button></div>';
  const questionContent=qs.length?qs.map(q=>widget(q,qs.length===1?'first':'progressive')).join(''):(!preview&&!special?constructorPicker():special?(!preview&&!extras.length?'<div class="ctor-special-empty"><strong>'+esc(s.title)+'</strong><p>Добавьте текст или другие виджеты на страницу.</p><button data-action="constructorPanel" data-id="shop">Добавить виджет</button></div>':''):'<p>В задании пока нет вопросов</p>');
  const content='<main class="bw__canvas constructor-scroll" data-content-theme="'+d.theme+'" style="'+esc(constructorStyleVars(data))+'" aria-label="Холст конструктора задания"><div class="constructor-page '+(device==='phone'?'is-phone':device==='tablet'?'is-tablet':device==='laptop'?'is-laptop':'')+'">'+cover+(preview&&d.settings.progress?constructorProgress():'')+'<article class="constructor-form section-card '+(preview?'preview-mode':'')+'">'+navTitle+questionContent+extras.map((w,i)=>renderConstructorExtra({...w,id:w.id||'legacy-'+i},preview,ctorUI)).join('')+footer+'</article></div></main>';
- return '<div class="bw__body workspace constructor-workspace constructor-workbench '+(structure?'has-contents':'')+(constructorPanel&&constructorRightMode==='docked'&&!preview?' has-panel':'')+'">'+(!preview?constructorStructure(qs,structure):'')+content+(!preview?constructorRightSidebar(s):'')+'</div>';
+ return '<div class="bw__body workspace constructor-workspace constructor-workbench '+(structure?'has-contents':'')+(rightDocked?' has-panel':'')+'">'+(!preview?constructorStructure(qs,structure):'')+content+(!preview?constructorRightSidebar(s):'')+'</div>';
 }
 function constructorAddQuestion(type,after=null){
  if(!WIDGET_TYPES.includes(type)&&type!=='multi')return;const current=constructorCurrentSection();if(current&&['welcome','result','passed','failed'].includes(current.kind)){toast('Выберите страницу с вопросами');return}

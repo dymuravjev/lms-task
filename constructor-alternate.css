@@ -302,7 +302,12 @@
 .constructor-right-sidebar .ctor-side-panel.ctor-shop-panel{background:none}
 .constructor-right-sidebar .ctor-side-panel>.rsb__head,.constructor-right-sidebar .shop .rsb__head{min-height:47px}
 .constructor-right-sidebar:is(.rsb--hover,.rsb--pinned)>.rsb__panels{right:100%;width:var(--ctor-overlay-width);pointer-events:none}
-.constructor-right-sidebar:is(.rsb--hover,.rsb--pinned) .ctor-side-panel{right:0;top:min(var(--rsb-panel-top,0px),max(0px,calc(100% - 216px)));bottom:8px;width:var(--ctor-overlay-width);min-width:0;max-height:none;margin:0;pointer-events:auto}
+.constructor-right-sidebar:is(.rsb--hover,.rsb--pinned) .ctor-side-panel{
+ --ctor-overlay-top:min(var(--rsb-panel-top,0px),max(0px,calc(100% - 216px)));
+ right:0;top:var(--ctor-overlay-top);width:var(--ctor-overlay-width);min-width:0;
+ max-height:calc(100% - var(--ctor-overlay-top) - 8px);margin:0;pointer-events:auto;
+}
+.constructor-right-sidebar:is(.rsb--hover,.rsb--pinned) .ctor-shop-panel{bottom:8px;max-height:none}
 .constructor-right-sidebar .rsb__content .rsb__layer{width:100%;display:flex;gap:5px;align-items:center;text-align:left;border-radius:5px}
 .constructor-right-sidebar .rsb__row-icon :is(svg,.tb__icon,.lms-kit-icon){width:16px;height:16px;font-size:16px; color:var(--icon-label_icon-color)}
 /* At narrower sizes preserve the reference measurements of controls, shrinking only the flexible canvas / optional sides. */

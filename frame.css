@@ -57,7 +57,18 @@
 .scenarios-hidden .approval-layout{gap:0}
 @media(max-width:1200px){.scenarios-overlay .approval-layout{gap:0}.scenarios-overlay .approval-panel{position:fixed;top:0;right:0;bottom:0;width:min(300px,90vw);height:100%;z-index:50;box-shadow:-8px 0 22px #0002;display:none}.scenarios-overlay.scenarios-open .approval-panel{display:flex!important}.scenarios-overlay .scenario-toggle{top:8px;right:8px}}
 /* A hidden system panel must not cover the card close button in the full-screen working area. */
-.scenarios-hidden .scenario-toggle,.scenarios-overlay:not(.scenarios-open) .scenario-toggle{top:auto;right:auto;left:8px;bottom:8px}
+.scenario-toggle__label{display:none}
+.registry-frame .scenario-toggle[aria-expanded="false"]{
+ top:auto;left:auto;right:max(72px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));
+ display:flex;align-items:center;gap:8px;width:auto;height:auto;min-height:40px;
+ max-width:calc(100vw - 84px);padding:8px 12px;border-radius:20px;
+ background:#fff;color:#313e78;box-shadow:0 2px 12px #25365a36;
+ font-family:var(--font-font-family-default),Arial,sans-serif;font-size:var(--font-font-size-font-size_s);line-height:1.2;
+}
+.scenario-toggle[aria-expanded="false"] svg{flex:none}
+.scenario-toggle[aria-expanded="false"] .scenario-toggle__label{display:block;text-align:left}
+.registry-frame .scenario-toggle[aria-expanded="false"]:hover{background:#edf3fa}
+.scenario-toggle:focus-visible{outline:2px solid #0085f2;outline-offset:3px}
 
 .registry-frame .df-card--scen[hidden],
 .registry-frame #action-heading[hidden],
