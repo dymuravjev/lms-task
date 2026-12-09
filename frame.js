@@ -1,5 +1,5 @@
 'use strict';
-const frame=document.getElementById('stage'),holder=document.getElementById('stage-holder'),stageArea=document.querySelector('.approval-stage');
+const frame=document.getElementById('stage'),holder=document.getElementById('stage-holder');
 const devices={auto:{label:'Резиновый интерфейс'},monitor:{w:1600,h:900,label:'1600×900 · монитор'},laptop:{w:1024,h:768,label:'1024x768  ноутбук (4:3)'}};
 let device='auto';
 let scenariosVisible;
@@ -34,7 +34,12 @@ function fit(){
  document.body.classList.toggle('scenarios-hidden',!visible);
  document.body.classList.toggle('scenarios-overlay',overlay);
  document.body.classList.toggle('scenarios-open',visible&&overlay);
- const available=innerWidth-(docked?side+gap:0);
+ let available=innerWidth;
+ if(docked) available-=side+gap;
+ else if(!visible){
+  // Keep the stage's own right-hand toolbar clear of the fixed panel toggle.
+  available=Math.max(1,scenarioToggle.getBoundingClientRect().left-8);
+ }
  let w=available,h=innerHeight,scale=1;
  if(device!=='auto'){
   const preset=devices[device];

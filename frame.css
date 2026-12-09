@@ -13,7 +13,6 @@
 .approval-panel .df-radio{width:100%;min-height:24px;gap:0}
 .state-heading{display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap}
 #context-options:empty{display:none}#context-options .df-options{margin:0}
-.approval-sticker{font-size:var(--font-font-size-font-size_xs)}.approval-status{color:var(--text-unaccented_text-color);padding:4px 6px 0}
 .action-button{width:100%;text-align:left;color:var(--text-secondary_text-color)!important;padding:4px 8px!important;font-size:var(--font-font-size-font-size_s)!important;border-radius:6px}
 .action-button:hover{background:var(--background-secondary_hover_background-color)!important}
 @media(max-width:600px){:root{--approval-side:180px;--approval-gap:5px;--approval-head:56px}.approval-panel.df-panel{padding:4px}.df-head__title{font-size:var(--font-font-size-font-size_3xl)!important}.df-head__sub{font-size:var(--font-font-size-font-size_2xs)!important}.df-group{font-size:var(--font-font-size-font-size_xs)}.df-radio__text{font-size:var(--font-font-size-font-size_xs)}}
@@ -33,18 +32,9 @@
 .registry-frame #fill-options .df-radio:first-child{max-width:calc(100% - 76px)}
 .registry-frame .df-group{font-size:var(--font-font-size-font-size_s);padding:12px 6px 5px}
 .registry-frame #context-options .df-options{gap:0}
-.registry-frame .approval-sticker{background:var(--approval-panel-background);border-radius:8px 8px 0 0;padding:6px;gap:4px}
-.registry-frame .approval-status{font-size:var(--font-font-size-font-size_m);color:#8991a9;padding:2px 7px}
-.registry-frame .df-links{display:flex;flex-direction:column;gap:4px}
-.registry-frame .df-link{display:flex;border-radius:8px;background:#fff;padding:7px 6px;color:#8991a9;font-size:var(--font-font-size-font-size_m);line-height:16px;text-decoration:none}
-.registry-frame .df-link b{font-weight:var(--font-font-weight-regular);color:#000;margin-left:10px}
-@media(max-width:650px){.registry-frame{--approval-side:180px;--approval-gap:4px}.registry-frame .df-radio__text,.registry-frame .df-link{font-size:var(--font-font-size-font-size_xs)}}
+@media(max-width:650px){.registry-frame{--approval-side:180px;--approval-gap:4px}.registry-frame .df-radio__text{font-size:var(--font-font-size-font-size_xs)}}
 .registry-frame:not(:has(#context-options .df-radio[data-role])) .state-heading{position:static;background:transparent;padding:8px 6px 4px}.registry-frame:not(:has(#context-options .df-radio[data-role])) .state-heading>span{display:inline}.registry-frame:not(:has(#context-options .df-radio[data-role])) #fill-options .df-radio:first-child{max-width:none}
 .registry-frame .state-heading{padding:0;top:14px}
-.registry-frame .approval-sticker{padding:6px;gap:4px}
-.registry-frame .approval-status{height:21px;padding:2px 7px}
-.registry-frame .df-link{height:30px;min-height:30px;padding:5px 6px}
-.registry-frame .df-links{gap:4px;margin:0}
 
 /* v1.24: actual layout, never scale the default (fluid) workspace. */
 .registry-frame .approval-layout{width:100%;height:100%;grid-template-rows:minmax(0,1fr);align-items:stretch}
@@ -55,6 +45,4 @@
 .registry-frame .df-devices{padding-right:38px}
 .scenarios-hidden .approval-panel{display:none!important}
 .scenarios-hidden .approval-layout{gap:0}
-@media(max-width:1200px){.scenarios-overlay .approval-layout{gap:0}.scenarios-overlay .approval-panel{position:fixed;top:0;right:0;bottom:0;width:min(300px,90vw);height:100%;z-index:50;box-shadow:-8px 0 22px #0002;display:none}.scenarios-overlay.scenarios-open .approval-panel{display:flex!important}.scenarios-overlay .scenario-toggle{top:8px;right:8px}}
-/* A hidden system panel must not cover the card close button in the full-screen working area. */
-.scenarios-hidden .scenario-toggle,.scenarios-overlay:not(.scenarios-open) .scenario-toggle{top:auto;right:auto;left:8px;bottom:8px}
+@media(max-width:1200px){.scenarios-overlay .approval-layout{gap:0}.scenarios-overlay .approval-panel{position:fixed;top:0;right:0;bottom:0;width:min(300px,90vw);height:100%;z-index:50;box-shadow:-8px 0 22px #0002;display:none}.scenarios-overlay.scenarios-open .approval-panel{display:flex!important}}
