@@ -10,9 +10,9 @@ const FILL_LABELS={first:'Первый вход',typical:'Типовая',max:'�
 const registryEntries=[['home','Главная LMS'],['registrySchool','Школа'],['registryLearn','Учусь'],['registryStats','Статистика'],['registryCatalog','Каталог']];
 const cardEntries=[['registryCatalog','К каталогу шаблонов'],['questions','Вопросы'],['comparison','Сравнение вариантов'],['editor','Конструктор варианта'],['answers','Ответы'],['statistics','Аналитика'],['chat','Переписка'],['settings','Настройки задания']];
 const scenario=(kind,id,title,selected)=>`<button type="button" class="df-radio ${selected?'is-on':''}" role="radio" aria-checked="${selected}" data-${kind}="${esc(id)}"><span class="df-radio__box"></span><span class="df-radio__text">${esc(title)}</span></button>`;
-function fills(){if(state.screen.startsWith('registry'))return ['typical','first','max'];switch(state.screen){case 'home':return ['typical'];case 'questions':return ['first','typical','max','emptySearch','emptyFilter'];case 'comparison':return ['first','typical','max','emptySearch','emptyFilter'];case 'editor':return ['first','typical','max','emptySection'];case 'chat':case 'answers':case 'statistics':return ['first','typical','max'];default:return ['typical']}}
+function fills(){if(state.screen.startsWith('registry'))return ['first','typical','max'];switch(state.screen){case 'home':return ['typical'];case 'questions':return ['first','typical','max','emptySearch','emptyFilter'];case 'comparison':return ['first','typical','max','emptySearch','emptyFilter'];case 'editor':return ['first','typical','max','emptySection'];case 'chat':case 'answers':case 'statistics':return ['first','typical','max'];default:return ['typical']}}
 function update(){
- const inRegistry=state.screen.startsWith('registry');const names=inRegistry?{...FILL_LABELS,first:'Пустое',typical:'Типовое представление',max:'Макс. заполненное представление'}:FILL_LABELS;
+ const inRegistry=state.screen.startsWith('registry');const names=inRegistry?{...FILL_LABELS,first:'Пустое',typical:'Типовое представление',max:'Макс. заполнение'}:FILL_LABELS;
  document.body.classList.add('registry-frame');fit();
  document.querySelector('#entry-heading').hidden=inRegistry;document.querySelector('#entry-options').hidden=inRegistry;
  document.querySelector('#fill-options').innerHTML=fills().map(v=>scenario('fill',v,names[v],v===state.fill)).join('');
