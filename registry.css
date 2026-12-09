@@ -253,7 +253,7 @@
 .reg-issued-check:checked{border-color:#0085F2;background:#0085F2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
 .reg-issued-actions{right:2px;bottom:0;display:flex;max-width:calc(100% - 22px);background:var(--reg-issued-hover)}
 .reg-issued-command{flex:0 1 36px;min-width:0;width:36px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:transparent;color:#656c87;cursor:pointer}
-.reg-issued-command svg{display:block;max-width:100%;fill:currentColor}
+.reg-issued-command svg{display:block;max-width:100%;fill:currentColor;stroke:none}
 .reg-issued-command.reg-issued-danger{color:#c2140a}
 .reg-issued-command.reg-issued-menu{flex-basis:24px;width:24px}
 .reg-issued-command:is(:hover,[aria-expanded="true"]){background:#e5e7ee}
