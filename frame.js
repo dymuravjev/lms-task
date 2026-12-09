@@ -7,13 +7,21 @@ let state = registryView ? {screen: 'registrySchool', fill: 'typical', role: 'ad
 let route = location.hash;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FILL_LABELS={first:'Первый вход',typical:'Типовая',max:'Максимальная',emptySearch:'Пустой результат поиска',emptyFilter:'Пустой результат фильтра',emptySection:'Пустой раздел'};
+const surveyFills = {
+ first: 'Пусто / первый вход',
+ oneQuestion: '1 вопрос',
+ twoQuestions: '2 вопроса',
+ twoVariants: '2 вопроса, 2 варианта',
+ typical: 'Типовое представление',
+ max: 'Макс. заполнение',
+};
 const scenario=(kind,id,title,selected)=>`<button type="button" class="df-radio ${selected?'is-on':''}" role="radio" aria-checked="${selected}" data-${kind}="${esc(id)}"><span class="df-radio__box"></span><span class="df-radio__text">${esc(title)}</span></button>`;
 function fills(){if(state.screen.startsWith('registry'))return ['typical','first','max'];switch(state.screen){case 'home':return ['typical'];case 'questions':return ['first','typical','max','emptySearch','emptyFilter'];case 'comparison':return ['first','typical','max','emptySearch','emptyFilter'];case 'editor':return ['first','typical','max','emptySection'];case 'chat':case 'answers':case 'statistics':return ['first','typical','max'];default:return ['typical']}}
 function update(){
  const closed = !registryView && route === '#closed';
  const inRegistry = registryView && state.screen.startsWith('registry');
- const names = inRegistry ? {...FILL_LABELS, first:'Пустое', typical:'Типовое представление', max:'Макс. заполненное представление'} : FILL_LABELS;
- const fillOptions = registryView ? fills() : ['first', 'typical', 'max'];
+ const names = inRegistry ? {...FILL_LABELS, first:'Пустое', typical:'Типовое представление', max:'Макс. заполненное представление'} : registryView ? FILL_LABELS : surveyFills;
+ const fillOptions = registryView ? fills() : Object.keys(surveyFills);
  document.querySelector('.df-card--scen').hidden = closed;
  document.querySelector('#fill-options').innerHTML = closed ? '' : fillOptions.map(v => scenario('fill', v, names[v], v === state.fill)).join('');
  const masterGroup=registryView&&['questions','comparison'].includes(state.screen)&&(!state.progressive||state.progressiveStructure); const editor=registryView&&state.screen==='editor';
@@ -28,7 +36,7 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==
 document.querySelector('.approval-panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.device){device=b.dataset.device;fit();signal('resolution',device);}else if(b.dataset.fill)signal('fill',b.dataset.fill);else if(b.dataset.role)signal('role',b.dataset.role);else if(b.dataset.master)signal('master',b.dataset.master);else if(b.dataset.drawer)signal('drawer',b.dataset.drawer);else if(b.dataset.quick)signal('quick',b.dataset.quick);});
 frame.addEventListener('load',()=>{signal('resolution',device)});
 window.addEventListener('hashchange',()=>signal('route',location.hash));
-const sceneUrl = new URL('demo.html?v=system-area-1', location.href);
+const sceneUrl = new URL('demo.html?v=survey-toolbar-2', location.href);
 if (registryView) sceneUrl.searchParams.set('view', 'registry');
 sceneUrl.hash = route;
 frame.src = sceneUrl.href;

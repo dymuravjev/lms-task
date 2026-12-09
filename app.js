@@ -43,16 +43,24 @@ const STORE = baseStore + (alternateLayout ? '/constructor' : standaloneView ===
 let templateKey = 'test';
 const modelKey = () => templateKey === 'test' ? STORE : STORE + '/' + templateKey;
 let data = initial();
+let hasSurveyDraft = false;
 try {
   const snapshot = localStorage.getItem(STORE);
-  const saved = JSON.parse(snapshot ?? (standaloneView === 'card' ? localStorage.getItem(baseStore) : null));
-  if (saved && Array.isArray(saved.questions) && Array.isArray(saved.variants)) data = saved;
+  let saved = JSON.parse(snapshot ?? (standaloneView === 'card' ? localStorage.getItem(baseStore) : null));
+  if (alternateLayout && (!saved || JSON.stringify(saved) === JSON.stringify(data))) {
+    const previousDraft = JSON.parse(localStorage.getItem(STORE + '/first'));
+    if (previousDraft && Array.isArray(previousDraft.questions) && Array.isArray(previousDraft.variants)) saved = previousDraft;
+  }
+  if (saved && Array.isArray(saved.questions) && Array.isArray(saved.variants)) {
+    data = saved;
+    hasSurveyDraft = alternateLayout && JSON.stringify(saved) !== JSON.stringify(initial());
+  }
   // Copy the old shared card once so subsequent registry edits stay in main.
   if (standaloneView === 'card' && snapshot === null) localStorage.setItem(STORE, JSON.stringify(data));
 } catch {}
 let view='questions',variantId=1,sectionId='grammar',widgetId=1,selectedQ=2,masterOpen=false,masterDocked=false,cardExpanded=false,editorBaseline=null,expanded=new Set(['grammar','written']),device='desktop',preview=false,answerSelection={},searchText='',filter='all',tab='main',panel=null,modal=null,pop=null,bulk=false,checked=new Set(),undoStack=[],redoStack=[],toastTimer;
 const app=document.getElementById('app');
-const persist=()=>{try{localStorage.setItem(modelKey(),JSON.stringify(demoFill==='typical'?data:typicalData));if(alternateLayout&&demoFill==='first'&&activeScreen==='questions')localStorage.setItem(modelKey()+'/first',JSON.stringify(data))}catch(e){}};
+const persist=()=>{try{if(!alternateLayout||demoFill==='typical')localStorage.setItem(modelKey(),JSON.stringify(demoFill==='typical'?data:typicalData))}catch(e){}};
 const log=message=>data.log.unshift({message,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
 function change(fn,message){undoStack.push(clone(data));if(undoStack.length>40)undoStack.shift();redoStack=[];fn();if(message)log(message);persist();const reset=document.querySelector('.restore-button');if(reset)reset.disabled=!editorBaseline||JSON.stringify(data)===JSON.stringify(editorBaseline)}
 function toast(message){let el=document.getElementById('toast');el.textContent=message;el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),2300)}
@@ -155,13 +163,58 @@ let demoFill='typical',typicalData=data,typicalUndo=undoStack,typicalRedo=redoSt
 let progressiveContentsDocked=true,collapsedProgressiveVariants=new Set();
 const canvasAuthorMounts=[];
 let closeCanvasTypeMenu=()=>{};
-const screenFill={chat:(data.comments?.length?'typical':'first'),answers:'first',...(alternateLayout?{questions:'first'}:{})};
+const screenFill={chat:(data.comments?.length?'typical':'first'),answers:'first',...(alternateLayout?{questions:hasSurveyDraft?'typical':'first'}:{})};
 let constructorContentsOpen=true,constructorPanel=null,constructorFontExpanded=null,constructorColorExpanded=null,constructorForceStructure=false,constructorRightMode='docked',constructorLastPanel='shop',constructorRightTimer=null;
 const constructorCollapsed=new Set();
 const screenName=()=>!cardOpen?(backgroundPage==='tasks'?registry.screen():'home'):tab==='main'?view:tab;
 function restoreTypical(){if(demoFill==='typical'){typicalData=data;typicalUndo=undoStack;typicalRedo=redoStack}else{data=typicalData;undoStack=typicalUndo;redoStack=typicalRedo}demoFill='typical'}
 function currentRoute(){return !cardOpen?(standaloneView?'#closed':backgroundPage==='tasks'?registry.hash():'#home'):tab!=='main'?'#'+tab:view==='editor'?'#variant/'+variantId:'#'+view}
 function saveRoute(){history.replaceState(null,'',currentRoute())}
+const SURVEY_QUESTION_COUNTS = { first: 0, oneQuestion: 1, twoQuestions: 2, twoVariants: 2, max: 28 };
+function applySurveyFill(fill) {
+ constructorContentsOpen = true;
+ constructorForceStructure = false;
+ constructorCollapsed.clear();
+ answerSelection = {};
+ if (!Object.hasOwn(SURVEY_QUESTION_COUNTS, fill)) return;
+ const count = SURVEY_QUESTION_COUNTS[fill];
+ data.title = count ? 'Опрос по заданию' : 'Новое задание';
+ data.threshold = 0;
+ data.max = 10;
+ data.published = false;
+ data.questions = [];
+ data.variants = [];
+ data.progressive = {activeVariantId: null, firstDraft: null};
+ selectedQ = null;
+ widgetId = null;
+ if (!count) return;
+ const surveyQuestions = [
+   {title: 'Как вам задание?', description: 'Выберите один вариант ответа.', answers: ['Понравилось', 'Нужны доработки']},
+   {title: 'Были ли понятны инструкции?', description: '', answers: ['Да', 'Не совсем']},
+ ];
+ data.questions = Array.from({length: count}, (_, index) => {
+   const id = index + 1;
+   if (fill !== 'max') return {...blankAuthorQuestion(id), ...surveyQuestions[index]};
+   const sample = clone(seedQuestions[index % seedQuestions.length]);
+   return {...sample, id, title: sample.title + ' · ' + id};
+ });
+ const questionIds = data.questions.map(question => question.id);
+ const firstVariant = newAuthorVariant();
+ firstVariant.sections[0].questions = questionIds;
+ if (fill === 'twoVariants') newAuthorVariant().sections[0].questions = [...questionIds].reverse();
+ data.progressive.activeVariantId = firstVariant.id;
+ data.progressive.activeSectionId = firstVariant.sections[0].id;
+ widgetId = questionIds[0];
+ selectedQ = widgetId;
+}
+function saveSurveyDraft() {
+ demoFill = 'typical';
+ screenFill.questions = 'typical';
+ restoreTypical();
+ persist();
+ editorBaseline = clone(data);
+ render();
+}
 function applyFill(screen,fill){
  restoreTypical();activeScreen=screen;demoFill=fill||'typical';screenFill[screen]=demoFill;
  searchText='';filter='all';bulk=false;checked.clear();if(demoFill!=='typical'){data=clone(typicalData);undoStack=[];redoStack=[]}
@@ -172,6 +225,10 @@ function applyFill(screen,fill){
    else if(registry.state.syntheticFilter){registry.state.filter='all';registry.state.syntheticFilter=false}
  }
  if(screen==='questions'){
+   if (alternateLayout) {
+     applySurveyFill(fill);
+     return;
+   }
    if (fill === 'first') {
      progressiveContentsDocked = true;
      collapsedProgressiveVariants.clear();
@@ -181,31 +238,6 @@ function applyFill(screen,fill){
      selectedQ = null;
      widgetId = FIRST_DRAFT_ID;
 
-     if (alternateLayout) {
-       constructorForceStructure = false;
-       constructorCollapsed.clear();
-       data.title = 'Опрос по заданию';
-       data.threshold = 0;
-       data.max = 10;
-       data.published = false;
-       data.progressive.firstDraft = null;
-       let saved;
-       try {
-         saved = JSON.parse(localStorage.getItem(modelKey() + '/first'));
-       } catch {}
-       if (saved && Array.isArray(saved.questions) && Array.isArray(saved.variants)) {
-         data = saved;
-       } else {
-         const question = {
-           ...blankAuthorQuestion(1),
-           title: 'Как вам задание?',
-           description: 'Выберите один вариант ответа.',
-         };
-         data.questions.push(question);
-         newAuthorVariant().sections[0].questions.push(question.id);
-       }
-       widgetId = activeAuthorVariant()?.sections.flatMap(section => section.questions)[0] ?? null;
-     }
    }
    if(fill==='max'){for(let i=0;i<28;i++){const q=clone(seedQuestions[i%seedQuestions.length]);q.id=nextId(data.questions);q.title=['Выберите подходящий ответ','Определите значение выражения','Сопоставьте грамматические формы','Заполните пропуски в предложении'][i%4]+' · '+(i+7);data.questions.push(q)}}
    if(fill==='emptySearch')searchText='нет совпадений';
@@ -327,34 +359,95 @@ function constructorHeader(){
 const CTOR_RSB_TABS=[['shop','Магазин виджетов','eadd'],['bank','Банк вопросов','ebbc'],['layers','Слои','ebf9'],['palette','Палитра','ebbb'],['fonts','Шрифты','eac9'],['settings','Настройки задания','e61b']];
 function constructorRail(){
  const tab=(key,label,glyph)=>'<button type="button" class="rsb__item '+(key==='shop'?'rsb__item--shop ':'')+(constructorPanel===key?'is-active':'')+'" data-rsb-tab="'+key+'" data-action="constructorPanel" data-id="'+key+'" aria-pressed="'+(constructorPanel===key)+'" aria-label="'+label+'" title="'+label+'"><span class="rsb__icon" aria-hidden="true">&#x'+glyph+';</span></button>';
- const collapse=constructorRightMode==='docked'&&!!constructorPanel,label=collapse?'Свернуть панель':'Развернуть панель';
- return '<div class="rsb__bar constructor-rail" aria-label="Команды конструктора"><div class="rsb__items">'+CTOR_RSB_TABS.map(([k,l,g])=>tab(k,l,g)).join('')+'<button class="rsb__item ctor-more" data-action="constructorMore" aria-label="Другие действия" title="Другие действия"><span class="rsb__icon" aria-hidden="true" style="transform:rotate(90deg)">&#xeab4;</span></button></div><div class="rsb__dock" data-action="constructorDockRight"><button type="button" class="btn btn--filled btn--style-pale btn--size-xl btn--icon" aria-label="'+label+'" title="'+label+'"><span class="btn__icon" aria-hidden="true">&#x'+(collapse?'ebfa':'ebfb')+';</span></button></div><div class="rsb__informers"><button type="button" class="rsb__help" data-action="panel" data-id="Помощь" title="Помощь" aria-label="Помощь">?</button></div></div>';
+ const docked = constructorRightMode === 'docked' && !!constructorPanel;
+ const label = docked ? 'Свернуть панель' : constructorPanel ? 'Встроить панель в рабочую область' : 'Развернуть панель';
+ return '<div class="rsb__bar constructor-rail" aria-label="Команды конструктора"><div class="rsb__items">'+CTOR_RSB_TABS.map(([k,l,g])=>tab(k,l,g)).join('')+'<button type="button" class="rsb__item ctor-more" data-action="constructorMore" aria-label="Другие действия" title="Другие действия"><span class="rsb__icon" aria-hidden="true">&#xeab4;</span></button></div><div class="rsb__dock" data-action="constructorDockRight"><button type="button" class="btn btn--filled btn--style-pale btn--size-xl btn--icon" aria-label="'+label+'" title="'+label+'"><span class="btn__icon" aria-hidden="true">&#x'+(docked?'ebfa':'ebfb')+';</span></button></div><div class="rsb__informers"><button type="button" class="rsb__help" data-action="panel" data-id="Помощь" title="Помощь" aria-label="Помощь">?</button></div></div>';
 }
-function constructorRightSidebar(s){
- if(constructorPanel)constructorLastPanel=constructorPanel;
- const content=renderConstructorPanel(constructorPanel,data,{...ctorUI,activeWidgetId:widgetId},s,constructorFontExpanded,constructorColorExpanded);
- const pos=Math.max(0,CTOR_RSB_TABS.findIndex(t=>t[0]===constructorPanel))*50;
- return '<aside class="rsb constructor-right-sidebar '+(constructorRightMode==='hover'?'rsb--hover':constructorRightMode==='pinned'?'rsb--pinned':'')+'" style="--rsb-panel-top:'+pos+'px" aria-label="Правый сайдбар конструктора"><div class="rsb__panels">'+(content?content.replace('<aside class="rsb__panel','<aside data-rsb-panel="'+esc(constructorPanel)+'" class="rsb__panel'):'')+'</div>'+constructorRail()+'</aside>';
+function constructorPanelMarkup(section){
+ if (!constructorPanel) return '';
+ return renderConstructorPanel(constructorPanel, data, {...ctorUI, activeWidgetId:widgetId}, section, constructorFontExpanded, constructorColorExpanded)
+   .replace('<aside class="rsb__panel', '<aside data-rsb-panel="'+esc(constructorPanel)+'" class="rsb__panel');
 }
-function ctorRightClose(){constructorPanel=null;if(constructorRightMode==='pinned')constructorRightMode='hover';clearTimeout(constructorRightTimer);render()}
-function ctorRightOpen(key,fromRail=false){
- if(!CTOR_RSB_TABS.some(t=>t[0]===key))return;
+function constructorPanelTop(){
+ return Math.max(0, CTOR_RSB_TABS.findIndex(([key]) => key === constructorPanel)) * 50 + 'px';
+}
+function constructorRightSidebar(section){
+ const mode = constructorRightMode === 'docked' ? '' : ' rsb--'+constructorRightMode;
+ return '<aside class="rsb constructor-right-sidebar'+mode+'" style="--rsb-panel-top:'+constructorPanelTop()+'" aria-label="Правый сайдбар конструктора"><div class="rsb__panels">'+constructorPanelMarkup(section)+'</div>'+constructorRail()+'</aside>';
+}
+function ctorRightClose(){
+ const previous = constructorPanel;
+ const returnFocus = taskHost.querySelector('.constructor-right-sidebar :focus-visible');
+ constructorPanel = null;
+ if (constructorRightMode === 'pinned') constructorRightMode = 'hover';
  clearTimeout(constructorRightTimer);
- if(fromRail&&constructorRightMode==='hover'){constructorRightMode='pinned';constructorPanel=key}
- else if(fromRail&&constructorPanel===key){ctorRightClose();return}
- else{constructorPanel=key;if(!fromRail&&constructorRightMode==='hover')constructorRightMode='pinned'}
- constructorLastPanel=key;constructorFontExpanded=null;constructorColorExpanded=null;panel=null;render();
+ render();
+ if (previous && returnFocus) taskHost.querySelector('[data-rsb-tab="'+previous+'"]')?.focus({preventScroll:true});
+}
+function ctorRightOpen(key,fromRail=false){
+ if(!CTOR_RSB_TABS.some(([tab]) => tab === key)) return;
+ clearTimeout(constructorRightTimer);
+ if (fromRail && constructorPanel === key && constructorRightMode !== 'hover') {
+   ctorRightClose();
+   return;
+ }
+ if (constructorRightMode === 'hover') constructorRightMode = 'pinned';
+ constructorPanel = key;
+ constructorLastPanel = key;
+ constructorFontExpanded = null;
+ constructorColorExpanded = null;
+ panel = null;
+ render();
 }
 function ctorRightDock(){
  clearTimeout(constructorRightTimer);
- if(constructorPanel&&constructorRightMode==='docked'){constructorLastPanel=constructorPanel;constructorPanel=null;constructorRightMode='hover'}
- else{constructorRightMode='docked';constructorPanel=constructorPanel||constructorLastPanel||'shop'}
+ const returnFocus = taskHost.querySelector('.rsb__dock .btn:focus-visible');
+ if (constructorPanel && constructorRightMode === 'docked') {
+   constructorRightMode = 'hover';
+   constructorPanel = null;
+ } else {
+   constructorRightMode = 'docked';
+   constructorPanel ||= constructorLastPanel;
+ }
  render();
+ if (returnFocus) taskHost.querySelector('.rsb__dock .btn')?.focus({preventScroll:true});
 }
 function mountConstructorSidebar(){
- const root=taskHost?.querySelector('.constructor-right-sidebar');if(!root)return;
- root.addEventListener('mouseover',e=>{clearTimeout(constructorRightTimer);const item=e.target.closest('[data-rsb-tab]');if(constructorRightMode!=='hover'||!item||!root.contains(item)||constructorPanel===item.dataset.rsbTab)return;constructorPanel=item.dataset.rsbTab;constructorLastPanel=constructorPanel;constructorFontExpanded=null;constructorColorExpanded=null;render()});
- root.addEventListener('mouseleave',()=>{if(constructorRightMode!=='hover'||!constructorPanel)return;clearTimeout(constructorRightTimer);constructorRightTimer=setTimeout(()=>{const active=taskHost?.querySelector('.constructor-right-sidebar');if(isConstructorView()&&constructorRightMode==='hover'&&!active?.matches(':hover,:focus-within')&&!modal&&!pop){constructorPanel=null;render()}},200)});
+ const root = taskHost?.querySelector('.constructor-right-sidebar');
+ if (!root) return;
+
+ function showHoverPanel(key) {
+   constructorPanel = key;
+   if (key) constructorLastPanel = key;
+   constructorFontExpanded = null;
+   constructorColorExpanded = null;
+   root.style.setProperty('--rsb-panel-top', constructorPanelTop());
+   root.querySelector('.rsb__panels').innerHTML = constructorPanelMarkup(constructorCurrentSection());
+   const dockButton = root.querySelector('.rsb__dock .btn');
+   dockButton.title = key ? 'Встроить панель в рабочую область' : 'Развернуть панель';
+   dockButton.setAttribute('aria-label', dockButton.title);
+   for (const button of root.querySelectorAll('[data-rsb-tab]')) {
+     const active = button.dataset.rsbTab === key;
+     button.classList.toggle('is-active', active);
+     button.setAttribute('aria-pressed', String(active));
+   }
+ }
+
+ root.addEventListener('pointerover',event=>{
+   if (event.pointerType === 'touch') return;
+   clearTimeout(constructorRightTimer);
+   const item = event.target.closest('[data-rsb-tab]');
+   if (constructorRightMode === 'hover' && item && constructorPanel !== item.dataset.rsbTab) {
+     showHoverPanel(item.dataset.rsbTab);
+   }
+ });
+ root.addEventListener('pointerleave',()=>{
+   if (constructorRightMode !== 'hover' || !constructorPanel) return;
+   clearTimeout(constructorRightTimer);
+   constructorRightTimer = setTimeout(()=>{
+     if (root.isConnected && !root.matches(':hover') && !root.querySelector('.rsb__panels :focus') && !modal && !pop) showHoverPanel(null);
+   },200);
+ });
 }
 function constructorAllButton(label){
  return '<button type="button" class="constructor-all-types constructor-tile" data-type-trigger="add" data-widget-id="constructor-add" data-constructor-add="true" aria-haspopup="listbox" aria-expanded="false">'+ico('dotsH')+'<span>'+esc(label)+'</span></button>';
@@ -421,7 +514,7 @@ function constructorView(){
  const footer='<div class="constructor-footer">'+(preview&&prevPage?'<button class="ctor-prev" data-action="constructorPreviewPage" data-id="'+esc(prevPage.id)+'">Назад</button>':'')+'<button class="primary-btn constructor-submit" data-action="'+(preview?(nextPage?'constructorPreviewPage':'submitPreview'):'constructorSend')+'" '+(preview&&nextPage?'data-id="'+esc(nextPage.id)+'"':'')+'>'+(preview&&nextPage?'Далее':'Отправить')+'</button></div>';
  const questionContent=qs.length?qs.map(q=>widget(q,qs.length===1?'first':'progressive')).join(''):(!preview&&!special?constructorPicker():special?(!preview&&!extras.length?'<div class="ctor-special-empty"><strong>'+esc(s.title)+'</strong><p>Добавьте текст или другие виджеты на страницу.</p><button data-action="constructorPanel" data-id="shop">Добавить виджет</button></div>':''):'<p>В задании пока нет вопросов</p>');
  const content='<main class="bw__canvas constructor-scroll" data-content-theme="'+d.theme+'" style="'+esc(constructorStyleVars(data))+'" aria-label="Холст конструктора задания"><div class="constructor-page '+(device==='phone'?'is-phone':device==='tablet'?'is-tablet':device==='laptop'?'is-laptop':'')+'">'+cover+(preview&&d.settings.progress?constructorProgress():'')+'<article class="constructor-form section-card '+(preview?'preview-mode':'')+'">'+navTitle+questionContent+extras.map((w,i)=>renderConstructorExtra({...w,id:w.id||'legacy-'+i},preview,ctorUI)).join('')+footer+'</article></div></main>';
- return '<div class="bw__body workspace constructor-workspace constructor-workbench '+(structure?'has-contents':'')+(constructorPanel&&!preview?' has-panel':'')+'">'+(!preview?constructorStructure(qs,structure):'')+content+(!preview?constructorRightSidebar(s):'')+'</div>';
+ return '<div class="bw__body workspace constructor-workspace constructor-workbench '+(structure?'has-contents':'')+(constructorPanel&&constructorRightMode==='docked'&&!preview?' has-panel':'')+'">'+(!preview?constructorStructure(qs,structure):'')+content+(!preview?constructorRightSidebar(s):'')+'</div>';
 }
 function constructorAddQuestion(type,after=null){
  if(!WIDGET_TYPES.includes(type)&&type!=='multi')return;const current=constructorCurrentSection();if(current&&['welcome','result','passed','failed'].includes(current.kind)){toast('Выберите страницу с вопросами');return}
@@ -434,7 +527,7 @@ function constructorNewVariant(){
  change(()=>{const v=newAuthorVariant();variantId=v.id;sectionId=v.sections[0].id;ensureProgressive().activeSectionId=sectionId;widgetId=null;constructorContentsOpen=true;constructorForceStructure=true},'Добавлен вариант');render();
 }
 function constructorChooseType(after=null){
- const opener=after!=null?document.querySelector('#widget-'+Number(after)+' .question-add[data-constructor-add]'):document.querySelector('.constructor-all-types');if(opener)opener.click();else{constructorPanel='shop';render()}
+ const opener=after!=null?document.querySelector('#widget-'+Number(after)+' .question-add[data-constructor-add]'):document.querySelector('.constructor-all-types');if(opener)opener.click();else{ctorRightOpen('shop')}
 }
 
 function constructorAddExtra(kind){
@@ -771,17 +864,17 @@ document.addEventListener('click',e=>{
     case 'discussionDemo':toast((id||'Команда')+' — демонстрационная точка входа');return;
     case 'discussionMenu':showPop(el,[{label:'Участники',action:'discussionParticipants'},{label:'История изменений',action:'discussionDemo',id:'История изменений'}]);return;
     case 'tab':setCardTab(id);return;
-    case 'threshold':if(isConstructorView()){constructorPanel='settings';render()}else showModal('threshold');return;
-    case 'save':if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();if(isConstructorView())editorBaseline=clone(data);toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены');return;
+    case 'threshold':if(isConstructorView()){ctorRightOpen('settings')}else showModal('threshold');return;
+    case 'save':if(isConstructorView()){saveSurveyDraft();toast('Черновик сохранён');return}if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();if(isConstructorView())editorBaseline=clone(data);toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены');return;
     case 'publish':if(isConstructorView()?!constructorCanPublish():isProgressiveView()&&!saveAuthorDraft(true))return;showModal('publish');return;
-    case 'settings':if(isConstructorView()){constructorPanel=constructorPanel==='settings'?null:'settings';render()}else setCardTab('settings');return;
+    case 'settings':if(isConstructorView()){constructorPanel==='settings'?ctorRightClose():ctorRightOpen('settings')}else setCardTab('settings');return;
     case 'constructorPanel':ctorRightOpen(id,!!el.closest('[data-rsb-tab]'));return;
     case 'constructorClosePanel':ctorRightClose();return;
     case 'constructorDockRight':ctorRightDock();return;
     case 'constructorLeftExpand':constructorContentsOpen=true;constructorForceStructure=true;render();return;
     case 'constructorSelectLayer':{if(el.dataset.kind==='question'){widgetId=Number(id);selectedQ=widgetId;render();requestAnimationFrame(()=>document.querySelector('#widget-'+widgetId)?.scrollIntoView({block:'nearest'}))}else{const x=[...document.querySelectorAll('.ctor-extra [data-ctor-extra],.ctor-extra [data-action="constructorExtraDelete"]')].find(x=>x.dataset.ctorExtra===id||x.dataset.id===id);x?.closest('.ctor-extra')?.scrollIntoView({block:'nearest'})}return;}
     case 'constructorDeviceMenu':showPop(el,[{label:'Десктоп',action:'device',id:'desktop',mark:device==='desktop'},{label:'Ноутбук · 1024 px',action:'device',id:'laptop',mark:device==='laptop'},{label:'Планшет · 768 px',action:'device',id:'tablet',mark:device==='tablet'},{label:'Мобильное · 375 px',action:'device',id:'phone',mark:device==='phone'}]);return;
-    case 'constructorSaveTemplate':persist();editorBaseline=clone(data);toast('Шаблон сохранён');render();return;
+    case 'constructorSaveTemplate':saveSurveyDraft();toast('Шаблон сохранён');return;
     case 'constructorShopQuestion':constructorAddQuestion(id);return;
     case 'constructorBankQuestion':constructorAddBank(id);return;
     case 'constructorExtraAdd':constructorAddExtra(id);return;
@@ -805,7 +898,7 @@ document.addEventListener('click',e=>{
     case 'constructorPanelSave':persist();toast('Настройки сохранены');return;
     case 'constructorPick':constructorAddQuestion(id);return;
     case 'constructorAddMenu':case 'progressiveAddMenu':showPop(el,[{label:'Вопрос',action:'progressiveAddQuestion'},{label:'Вариант',action:'progressiveAddVariant'}],'progressiveAdd');return;
-    case 'progressiveAddQuestion':if(isConstructorView()){constructorPanel='shop';render()}else addAuthorItem('question');return;
+    case 'progressiveAddQuestion':if(isConstructorView()){ctorRightOpen('shop')}else addAuthorItem('question');return;
     case 'progressiveAddVariant':if(isConstructorView())constructorNewVariant();else addAuthorItem('variant');return;
     case 'constructorContents':{if(constructorContentsOpen&&(constructorHasStructure()||constructorForceStructure))constructorContentsOpen=false;else{constructorContentsOpen=true;constructorForceStructure=true}render();return;}
     case 'constructorMore':
@@ -819,8 +912,8 @@ document.addEventListener('click',e=>{
     case 'constructorCover':{const d=constructorDesign(data);d.settings.cover=id==='yes';change(()=>data.constructorDesign=d,'Изменено оформление');render();return;}
     case 'constructorRestore':if(editorBaseline&&JSON.stringify(data)!==JSON.stringify(editorBaseline))showModal('resetEditor');else toast('Нет изменений для сброса');return;
     case 'constructorSend':if(activeAuthorVariant()&&vCount(activeAuthorVariant())){preview=true;constructorPanel=null;answerSelection={};render()}else toast('Добавьте первый вопрос');return;
-    case 'constructorBank':constructorPanel='bank';render();return;
-    case 'constructorWidgets':constructorPanel='shop';render();return;
+    case 'constructorBank':ctorRightOpen('bank');return;
+    case 'constructorWidgets':ctorRightOpen('shop');return;
     case 'constructorText':constructorAddExtra('text');return;
     case 'toggleProgressiveContents':progressiveContentsDocked=!progressiveContentsDocked;render();return;
     case 'progressiveToggleVariant':{const v=data.variants.find(v=>v.id===Number(id));if(!v)return;if(activeAuthorVariant()?.id===v.id){collapsedProgressiveVariants.has(v.id)?collapsedProgressiveVariants.delete(v.id):collapsedProgressiveVariants.add(v.id);render();return}/* раскрытие другого варианта */}
@@ -888,7 +981,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(isConstructorView()&&preview&&t.matches('.canvas-answer')){const q=t.closest('.question-widget');if(q){answerSelection[Number(q.dataset.id)]=t.value;constructorUpdateProgress()}return}if(isProgressiveView()&&(t.hasAttribute('data-inline-title')||t.hasAttribute('data-inline-option'))){const q=getQ(t.dataset.inlineTitle||t.dataset.inlineOption);if(q){if(t.hasAttribute('data-inline-title')){q.title=t.value;document.querySelector('[data-action="progressiveQuestion"][data-id="'+q.id+'"] .ml__caption')?.replaceChildren(q.title||'Вопрос')}else{q.answers[Number(t.dataset.index)]=t.value;const mirror=t.parentElement.querySelector('[aria-hidden=true]');if(mirror)mirror.textContent=t.value||'Ответ'}syncCanvasConfig(q);persist()}return}if(e.target.id==='reg-search'){registry.state.search=e.target.value;registry.state.syntheticSearch=false;const current=screenFill[registry.screen()];if(current==='emptySearch'||current==='emptyFilter'){screenFill[registry.screen()]='typical';demoFill='typical'}backgroundRender();notifyFrame();return}if(e.target.id==='discussion-message'){const b=document.querySelector('.discussion-send');if(b)b.disabled=!e.target.value.trim()&&!attachmentName;}if(e.target.id==='search'){searchText=e.target.value;const detail=document.querySelector('.root-layout .detail');if(detail)detail.innerHTML=view==='comparison'?comparisonView():questionsView()}});
 document.addEventListener('change',e=>{const t=e.target;if(isConstructorView()){if(t.matches('[data-ctor-setting]')){constructorUpdateSetting(t.dataset.ctorSetting,t.type==='checkbox'?t.checked:t.value);return}if(t.matches('[data-ctor-font]')){constructorUpdateFont(t.dataset.ctorFont,t.value);return}if(t.matches('[data-ctor-color]')){constructorUpdateColor(t.dataset.ctorColor,t.value);return}if(t.matches('[data-ctor-extra]')){constructorUpdateExtra(t);return}}if(isConstructorView()&&e.target.matches('[data-constructor-title]')){const title=e.target.value.trim()||'Новое задание';change(()=>data.title=title,'Изменено название');document.querySelectorAll('[data-constructor-title]').forEach(x=>x.value=x.classList.contains('constructor-cover-title')&&title==='Новое задание'?'':title);return}if(e.target.matches('[data-stat-check]')){const key=e.target.dataset.statCheck;e.target.checked?registry.state.selectedStat.add(key):registry.state.selectedStat.delete(key);return}if(e.target.matches('[data-issued-check]')){const key=e.target.dataset.issuedCheck;e.target.checked?registry.state.selectedIssued.add(key):registry.state.selectedIssued.delete(key);return}if(e.target.hasAttribute('data-inline-title')||e.target.hasAttribute('data-inline-option')){if(isProgressiveView())return;const t=e.target,q=getQ(t.dataset.inlineTitle||t.dataset.inlineOption);if(q){change(()=>{if(t.hasAttribute('data-inline-title'))q.title=t.value;else q.answers[Number(t.dataset.index)]=t.value;syncCanvasConfig(q)},'Изменён вопрос');if(t.hasAttribute('data-inline-title'))document.querySelector('[data-action=showWidget][data-id="'+q.id+'"] .ml__caption')?.replaceChildren(q.title);else {const mirror=t.parentElement.querySelector('[aria-hidden=true]');if(mirror)mirror.textContent=t.value||'Вариант ответа';}}return}if(e.target.id==='discussion-file'){attachmentName=e.target.files?.[0]?.name||'';const label=document.querySelector('.attachment-name');if(label)label.textContent=attachmentName;const b=document.querySelector('.discussion-send');if(b)b.disabled=!attachmentName&&!document.querySelector('#discussion-message')?.value.trim();return}if(e.target.matches('[data-check-id]')){const id=Number(e.target.dataset.checkId);e.target.checked?checked.add(id):checked.delete(id);render()}});
-document.addEventListener('keydown',e=>{if(pop?.kind==='progressiveAdd'&&e.target.closest('.progressive-add-menu')&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...document.querySelectorAll('.progressive-add-menu [role="menuitem"]')];const at=items.indexOf(e.target);const next=e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;e.preventDefault();items.forEach((x,i)=>x.tabIndex=i===next?0:-1);items[next]?.focus();return}if(e.key==='Escape'){if(e.target.closest('.ia-edit'))return;if(widgetEditorSession){closeWidgetEditor();return}if(document.querySelector('.app-switcher')){document.querySelector('.app-switcher').remove();return}if(modal){modal=null;renderModal()}else if(pop){const anchor=['regQuickFilter','progressiveAdd'].includes(pop.kind)?pop.anchor:null;pop=null;renderPop();if(anchor?.isConnected)anchor.focus({preventScroll:true})}else if(panel){panel=null;renderSide()}else if(isConstructorView()&&constructorPanel){constructorPanel=null;render()}else if(masterOpen){masterOpen=false;masterDocked=false;render()}else if(preview){preview=false;render()}else if(cardOpen){closeTaskCard()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action],section.question-widget[data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены')}});
+document.addEventListener('keydown',e=>{if(pop?.kind==='progressiveAdd'&&e.target.closest('.progressive-add-menu')&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...document.querySelectorAll('.progressive-add-menu [role="menuitem"]')];const at=items.indexOf(e.target);const next=e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;e.preventDefault();items.forEach((x,i)=>x.tabIndex=i===next?0:-1);items[next]?.focus();return}if(e.key==='Escape'){if(e.target.closest('.ia-edit'))return;if(widgetEditorSession){closeWidgetEditor();return}if(document.querySelector('.app-switcher')){document.querySelector('.app-switcher').remove();return}if(modal){modal=null;renderModal()}else if(pop){const anchor=['regQuickFilter','progressiveAdd'].includes(pop.kind)?pop.anchor:null;pop=null;renderPop();if(anchor?.isConnected)anchor.focus({preventScroll:true})}else if(panel){panel=null;renderSide()}else if(isConstructorView()&&constructorPanel){ctorRightClose()}else if(masterOpen){masterOpen=false;masterDocked=false;render()}else if(preview){preview=false;render()}else if(cardOpen){closeTaskCard()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action],section.question-widget[data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(isConstructorView()){saveSurveyDraft();toast('Черновик сохранён');return}if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены')}});
 document.addEventListener('submit',e=>{
  if(e.target.id==='discussion-form'){e.preventDefault();const f=new FormData(e.target);const msg=String(f.get('message')||'').trim()+(attachmentName?' · '+attachmentName:'');if(!msg.trim())return;if(tab==='chat'){change(()=>data.comments.push(msg),'Добавлено сообщение')}else{change(()=>log(msg));}attachmentName='';render();return}
 
@@ -922,7 +1015,7 @@ window.addEventListener('message',e=>{
       else {const dest={registrySchool:'school',registryStats:'statistics',registryCatalog:'catalog',registryLearn:'learn',registryProcessing:'school',registryList:'catalog'}[value]||'school';if(!registry.permitted[registry.state.role].includes(dest))registry.setRole('admin');registry.setTab(dest)}
       goRegistry();return
    }
-   if(value==='questions'||value==='comparison'){navigate(value);return}if(value==='settings'&&isConstructorView()){constructorPanel='settings';render();return}
+   if(value==='questions'||value==='comparison'){navigate(value);return}if(value==='settings'&&isConstructorView()){ctorRightOpen('settings');return}
    if(value==='editor'){restoreTypical();const v=data.variants[0];if(v)navigate('editor',v.id);else{navigate('questions');toast('Сначала создайте вариант')}return}
    setCardTab(value)
  }else if(action==='role'){registry.setRole(value);screenFill[registry.screen()]='typical';goRegistry()}else if(action==='master'){masterWidth=value;render()}
@@ -930,7 +1023,7 @@ window.addEventListener('message',e=>{
  else if(action==='route'&&typeof value==='string'){location.hash=value}
  else if(action==='resolution'){document.documentElement.dataset.resolution=value}
  else if(action==='quick'){
-  if(value==='threshold'){if(isConstructorView()){constructorPanel='settings';render()}else showModal('threshold')}else if(value==='settings'){if(isConstructorView()){constructorPanel='settings';render()}else setCardTab('settings')}else if(value==='publish'){if(isConstructorView()?constructorCanPublish():!isProgressiveView()||saveAuthorDraft(true))showModal('publish')}else if(value==='addQuestion'){if(isConstructorView()){constructorPanel='shop';render()}else if(isProgressiveView())addAuthorItem('question');else openWidgetEditor(null,view==='editor'&&tab==='main','single')}else if(value==='createVariant'){if(isConstructorView())constructorNewVariant();else if(isProgressiveView())addAuthorItem('variant');else showModal('variant')}else if(value==='bank'){if(isConstructorView()){constructorPanel='bank';render()}else showModal('bank')}else if(value==='widgets'){if(isConstructorView()){constructorPanel='shop';render()}else showModal('widgets')}else if(isConstructorView()&&['fonts','palette'].includes(value)){constructorPanel=value;render()}else if(isConstructorView()&&value==='addPage')showModal('constructorPage')
+  if(value==='threshold'){if(isConstructorView()){ctorRightOpen('settings')}else showModal('threshold')}else if(value==='settings'){if(isConstructorView()){ctorRightOpen('settings')}else setCardTab('settings')}else if(value==='publish'){if(isConstructorView()?constructorCanPublish():!isProgressiveView()||saveAuthorDraft(true))showModal('publish')}else if(value==='addQuestion'){if(isConstructorView()){ctorRightOpen('shop')}else if(isProgressiveView())addAuthorItem('question');else openWidgetEditor(null,view==='editor'&&tab==='main','single')}else if(value==='createVariant'){if(isConstructorView())constructorNewVariant();else if(isProgressiveView())addAuthorItem('variant');else showModal('variant')}else if(value==='bank'){if(isConstructorView()){ctorRightOpen('bank')}else showModal('bank')}else if(value==='widgets'){if(isConstructorView()){ctorRightOpen('shop')}else showModal('widgets')}else if(isConstructorView()&&['fonts','palette'].includes(value)){ctorRightOpen(value)}else if(isConstructorView()&&value==='addPage')showModal('constructorPage')
  }
 });
 closeCanvasTypeMenu=installTypeNavigation((type,opener)=>{
