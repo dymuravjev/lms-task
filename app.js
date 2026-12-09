@@ -270,8 +270,8 @@ function constructorView(){
 }
 function constructorAddQuestion(type,after=null){
  if(!WIDGET_TYPES.includes(type)&&type!=='multi')return;
- const cfg=makeConfig(type==='multi'?'single':type,'first');if(type==='multi')cfg.d.multiple=true;
- const t=type==='multi'?'single':type,q=blankAuthorQuestion(nextId(data.questions));q.type=t;q.widgetConfig=cfg;q.points=cfg.points;q.verification=cfg.mode==='ручная'?'manual':'auto';q.answers=optionChoice(t)?cfg.d.items.map(i=>i.label):t==='boolean'?['Верно','Неверно']:[];q.correct=-1;
+ const t=type==='multi'?'single':type,legacy=['text','number'].includes(t),cfg=legacy?null:makeConfig(t,'first');if(type==='multi')cfg.d.multiple=true;
+ const q=blankAuthorQuestion(nextId(data.questions));q.type=t;q.widgetConfig=cfg;q.points=cfg?.points||1;q.verification=cfg?.mode==='ручная'?'manual':'auto';q.answers=optionChoice(t)?cfg.d.items.map(i=>i.label):t==='boolean'?['Верно','Неверно']:[];q.correct=-1;
  change(()=>{let v=activeAuthorVariant();if(!v)v=newAuthorVariant();const section=(after!=null?v.sections.find(s=>s.questions.includes(Number(after))):null)||v.sections.find(s=>s.id===sectionId&&s.kind!=='welcome'&&s.kind!=='passed'&&s.kind!=='failed')||v.sections.find(s=>s.questions.length)||v.sections[0];data.questions.push(q);const at=after==null?-1:section.questions.indexOf(Number(after));section.questions.splice(at<0?section.questions.length:at+1,0,q.id);ensureProgressive().activeVariantId=v.id;delete data.progressive.firstDraft;variantId=v.id;sectionId=section.id;widgetId=q.id;selectedQ=q.id;constructorContentsOpen=true},'Добавлен вопрос');
  render();requestAnimationFrame(()=>{const field=document.querySelector('#widget-'+q.id+' .canvas-title');field?.scrollIntoView({block:'nearest'});field?.focus({preventScroll:true})});
 }

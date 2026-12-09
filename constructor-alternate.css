@@ -55,3 +55,5 @@
 @media(max-width:440px){.constructor-header .constructor-device{display:none}.constructor-picker{grid-template-columns:repeat(2,minmax(0,1fr))}.constructor-body.root-layout{grid-template-columns:minmax(0,1fr)}.constructor-body.root-layout .progressive-structure{display:none}.constructor-cover :is(input,h1){font-size:22px}.constructor-cover-shape{opacity:.8}}
 
 .constructor-header .constructor-author{display:flex;align-items:center;gap:8px;border-left:1px solid #d7d7da;padding-left:10px;color:var(--muted);font-size:var(--font-font-size-font-size_m);flex:none}.constructor-author img{width:24px;height:24px;object-fit:cover;border-radius:5px}@media(max-width:1000px){.constructor-author{display:none!important}}
+
+.constructor-tile .choice-icon b{width:12px}.constructor-picker{padding-inline:clamp(4px,13%,120px)}@media(max-width:720px){.constructor-picker{padding-inline:4px}}
