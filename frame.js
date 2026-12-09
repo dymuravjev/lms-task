@@ -1,6 +1,10 @@
 'use strict';
 const frame=document.getElementById('stage'),holder=document.getElementById('stage-holder');
-const devices={auto:{label:'Резиновый интерфейс'},monitor:{w:1600,h:900,label:'1600×900 · монитор'},laptop:{w:1024,h:768,label:'1024×768 · ноутбук (4:3)'}};
+const devices = {
+ auto: {label: 'Adaptiv'},
+ monitor: {w: 1600, h: 900, label: '1600 × 900'},
+ laptop: {w: 1024, h: 768, label: '1024 × 768'},
+};
 let device='auto',state={screen:location.hash==='#closed'?'registrySchool':'questions',fill:'typical',role:'admin'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cardFills = [
@@ -66,9 +70,7 @@ function fit() {
  holder.style.height = height * scale + 'px';
  layout.style.gridTemplateColumns = overlay || hidden ? 'minmax(0,1fr)' : `minmax(0,1fr) ${side}px`;
 
- document.querySelector('#resolution').textContent = device === 'auto'
-  ? `${width}×${height} · резиновый`
-  : preset.label;
+ document.querySelector('#resolution').textContent = preset.label;
  document.querySelectorAll('.df-device').forEach(button => {
   const selected = button.dataset.device === device;
   button.classList.toggle('is-on', selected);
