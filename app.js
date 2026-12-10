@@ -3,7 +3,7 @@ import {mountInlineAuthor} from './widget-editor/inline-author.mjs';
 import {makeConfig,optionChoice,singleChoice,multipleChoice,visibleTypes} from './widget-editor/question-catalog.mjs';
 import {toolbarType,installTypeNavigation} from './widget-editor/type-navigation.mjs';
 import {freshRow} from './widget-editor/question-author.mjs';
-import {constructorDesign,constructorStyleVars,designDefaults,COLOR_DEFAULTS,FONT_CHOICES,FONT_ROLES,EXTRA_LABELS,safeMediaUrl,renderConstructorPanel,renderConstructorExtra} from './constructor-panels.mjs?v=1.25.18-r2';
+import {constructorDesign,constructorStyleVars,designDefaults,COLOR_DEFAULTS,FONT_CHOICES,FONT_ROLES,EXTRA_LABELS,safeMediaUrl,renderConstructorPanel,renderConstructorExtra} from './constructor-panels.mjs?v=shared-topics-1';
 
 // C003 / C006 / C008 / C009 / C010 / C013 / C015 / C016 / C017.
 // UI prototype, independent of backend. All mutable demo data stay in this browser.
@@ -36,6 +36,40 @@ const seedQuestions=[
 const clone=x=>JSON.parse(JSON.stringify(x));
 const sections=ids=>[{id:'welcome',title:'Приветствие',kind:'welcome',questions:[],extras:[]},{id:'grammar',title:'Грамматика',kind:'grammar',questions:ids.filter(x=>x!==6),extras:[]},{id:'written',title:'Письменная часть',kind:'written',questions:ids.filter(x=>x===6),extras:[]},{id:'passed',title:'Итог: Сдал',kind:'passed',questions:[],extras:[]},{id:'failed',title:'Итог: Не сдал',kind:'failed',questions:[],extras:[]}];
 const initial=()=>({title:'Онлайн тест на уровень английского языка',threshold:10,max:38,questions:clone(seedQuestions),variants:[{id:1,title:'Вариант 1',method:'manual',sections:sections([1,2,6])},{id:2,title:'Вариант 2',method:'manual',sections:sections([3,4,5])},{id:3,title:'Вариант 3',method:'auto',sections:sections([1,4])},{id:4,title:'Вариант 4',method:'auto',sections:sections([2])}],published:false,comments:[],log:[]});
+const SHARED_CONSTRUCTOR_PAGES = {
+ welcome:'Приветствие',
+ passed:'Итог: Сдал',
+ failed:'Итог: Не сдал',
+};
+
+function newConstructorTopic(title='Вопросы',id='author-main'){
+ return {id,title,kind:'custom',questions:[],extras:[]};
+}
+function newSharedConstructorPages(){
+ return Object.fromEntries(Object.entries(SHARED_CONSTRUCTOR_PAGES).map(([kind,title])=>
+   [kind,{id:'shared-'+kind,title,kind,questions:[],extras:[]}]));
+}
+function normalizeConstructorPages(model){
+ if(model.sharedPages) return;
+ model.sharedPages = newSharedConstructorPages();
+ for(const variant of model.variants) {
+   variant.sections = variant.sections.filter(section=>{
+     const kinds = section.kind==='result' ? ['passed','failed']
+       : Object.hasOwn(model.sharedPages,section.kind) ? [section.kind] : [];
+     for(const kind of kinds) {
+       const page = model.sharedPages[kind];
+       if(section.kind===kind && section.title && page.title===SHARED_CONSTRUCTOR_PAGES[kind]) page.title=section.title;
+       page.questions = [...new Set([...page.questions,...(section.questions||[])])];
+       for(const widget of section.extras||[]) page.extras.push({...widget,id:page.id+'-extra-'+(page.extras.length+1)});
+     }
+     if(kinds.length && model.progressive?.activeSectionId===section.id && variant.id===model.progressive.activeVariantId) {
+       model.progressive.activeSectionId = model.sharedPages[kinds[0]].id;
+     }
+     return !kinds.length;
+   });
+   if(!variant.sections.length) variant.sections.push(newConstructorTopic());
+ }
+}
 const standaloneView = document.body.dataset.standaloneView;
 const alternateLayout = standaloneView === 'survey';
 const baseStore = 'lms-task/prototype/v1';
@@ -58,6 +92,7 @@ try {
   // Copy the old shared card once so subsequent registry edits stay in main.
   if (standaloneView === 'card' && snapshot === null) localStorage.setItem(STORE, JSON.stringify(data));
 } catch {}
+if(alternateLayout)normalizeConstructorPages(data);
 let view='questions',variantId=1,sectionId='grammar',widgetId=1,selectedQ=2,masterOpen=false,masterDocked=false,cardExpanded=false,editorBaseline=null,expanded=new Set(['grammar','written']),device=alternateLayout?'laptop':'desktop',preview=false,answerSelection={},searchText='',filter='all',tab='main',panel=null,modal=null,pop=null,bulk=false,checked=new Set(),undoStack=[],redoStack=[],toastTimer;
 const app=document.getElementById('app');
 const persist=()=>{try{if(!alternateLayout||demoFill==='typical')localStorage.setItem(modelKey(),JSON.stringify(demoFill==='typical'?data:typicalData))}catch(e){}};
@@ -74,7 +109,7 @@ function isProgressiveView(){return view==='questions'&&tab==='main'&&(alternate
 function activeAuthorVariant(){const p=ensureProgressive();return data.variants.find(v=>v.id===p.activeVariantId)||data.variants[0]}
 function authorQuestionList(){const p=ensureProgressive(),v=activeAuthorVariant();if(!v)return [p.firstDraft||(p.firstDraft=blankAuthorQuestion(FIRST_DRAFT_ID))];p.activeVariantId=v.id;return v.sections.flatMap(s=>s.questions).map(getQ).filter(Boolean)}
 function hasAuthorStructure(){return !!data.progressive&&(data.variants.length>1||((activeAuthorVariant()?.sections||[]).reduce((n,s)=>n+s.questions.length,0)>1))}
-function newAuthorVariant(){const id=nextId(data.variants),v={id,title:'Вариант '+id,method:'manual',sections:[{id:'author-main',title:'Вопросы',kind:'custom',questions:[],extras:[]}]};data.variants.push(v);ensureProgressive().activeVariantId=id;return v}
+function newAuthorVariant(){const id=nextId(data.variants),v={id,title:'Вариант '+id,method:'manual',sections:[newConstructorTopic()]};data.variants.push(v);ensureProgressive().activeVariantId=id;return v}
 function promoteFirstQuestion(){let v=activeAuthorVariant();if(v)return v;let p=ensureProgressive(),q=clone(p.firstDraft||blankAuthorQuestion(FIRST_DRAFT_ID));q.id=nextId(data.questions);data.questions.push(q);v=newAuthorVariant();v.sections[0].questions.push(q.id);delete p.firstDraft;widgetId=q.id;selectedQ=q.id;return v}
 function saveAuthorDraft(requireQuestion=false){const p=ensureProgressive();if(data.variants.length){persist();return true}const q=p.firstDraft;if(!q?.title.trim()){persist();if(requireQuestion)toast('Сначала введите вопрос');return !requireQuestion}change(()=>promoteFirstQuestion(),'Добавлен первый вопрос');render();return true}
 function addAuthorItem(kind,after=null){const p=ensureProgressive();if(!data.variants.length&&!p.firstDraft?.title.trim()){toast('Сначала введите первый вопрос');document.querySelector('.first-question-widget .canvas-title')?.focus();return}
@@ -191,7 +226,7 @@ let progressiveContentsDocked=true,collapsedProgressiveVariants=new Set();
 const canvasAuthorMounts=[];
 let closeCanvasTypeMenu=()=>{};
 const screenFill={chat:(data.comments?.length?'typical':'first'),answers:'first',...(alternateLayout?{questions:hasSurveyDraft?'typical':'first'}:{})};
-let constructorContentsOpen=true,constructorPanel=null,constructorFontExpanded=null,constructorColorExpanded=null,constructorForceStructure=false,constructorRightMode='hover',constructorLastPanel='shop',constructorRightTimer=null;
+let constructorContentsOpen=true,constructorPanel=null,constructorFontExpanded=null,constructorColorExpanded=null,constructorForceStructure=false,constructorRightMode='overlay',constructorLastPanel='shop';
 const constructorCollapsed=new Set();
 const screenName=()=>!cardOpen?(backgroundPage==='tasks'?registry.screen():'home'):tab==='main'?view:tab;
 function restoreTypical(){if(demoFill==='typical'){typicalData=data;typicalUndo=undoStack;typicalRedo=redoStack}else{data=typicalData;undoStack=typicalUndo;redoStack=typicalRedo}demoFill='typical'}
@@ -211,6 +246,7 @@ function applySurveyFill(fill) {
  data.published = false;
  data.questions = [];
  data.variants = [];
+ data.sharedPages = newSharedConstructorPages();
  data.progressive = {activeVariantId: null, firstDraft: null};
  selectedQ = null;
  widgetId = null;
@@ -288,7 +324,7 @@ function applyFill(screen,fill){
 }
 function switchDemoScreen(){const screen=screenName();if(activeScreen===screen)return;restoreTypical();if(screen==='editor'&&getV()){if(!getV().sections.some(s=>s.id===sectionId))sectionId=getV().sections[0].id;widgetId=getS()?.questions[0]||null}applyFill(screen,screenFill[screen]||'typical')}
 function readRoute(){
- restoreTypical();panel=null;modal=null;pop=null;constructorPanel=null;constructorRightMode='hover';preview=false;masterOpen=false;masterDocked=false;cardExpanded=false;
+ restoreTypical();panel=null;modal=null;pop=null;constructorPanel=null;constructorRightMode='overlay';preview=false;masterOpen=false;masterDocked=false;cardExpanded=false;
  let hash = location.hash;
  if (standaloneView) {
    if (hash === '#closed') {
@@ -426,26 +462,23 @@ function constructorPanelTop(){
  return Math.max(0, CTOR_RSB_TABS.findIndex(([key]) => key === constructorPanel)) * 50 + 'px';
 }
 function constructorRightSidebar(section){
- const mode = constructorRightMode === 'docked' ? '' : ' rsb--'+constructorRightMode;
+ const mode = constructorRightMode === 'docked' ? '' : ' rsb--pinned';
  return '<aside class="rsb constructor-right-sidebar'+mode+'" style="--rsb-panel-top:'+constructorPanelTop()+'" aria-label="Правый сайдбар конструктора"><div class="rsb__panels">'+constructorPanelMarkup(section)+'</div>'+constructorRail()+'</aside>';
 }
 function ctorRightClose(){
  const previous = constructorPanel;
  const returnFocus = taskHost.querySelector('.constructor-right-sidebar :focus-visible');
  constructorPanel = null;
- if (constructorRightMode === 'pinned') constructorRightMode = 'hover';
- clearTimeout(constructorRightTimer);
+ constructorRightMode = 'overlay';
  render();
  if (previous && returnFocus) taskHost.querySelector('[data-rsb-tab="'+previous+'"]')?.focus({preventScroll:true});
 }
 function ctorRightOpen(key,fromRail=false){
  if(!CTOR_RSB_TABS.some(([tab]) => tab === key)) return;
- clearTimeout(constructorRightTimer);
- if (fromRail && constructorPanel === key && constructorRightMode !== 'hover') {
+ if (fromRail && constructorPanel === key) {
    ctorRightClose();
    return;
  }
- if (constructorRightMode === 'hover') constructorRightMode = 'pinned';
  constructorPanel = key;
  constructorLastPanel = key;
  constructorFontExpanded = null;
@@ -454,10 +487,9 @@ function ctorRightOpen(key,fromRail=false){
  render();
 }
 function ctorRightDock(){
- clearTimeout(constructorRightTimer);
  const returnFocus = taskHost.querySelector('.rsb__dock .btn:focus-visible');
  if (constructorPanel && constructorRightMode === 'docked') {
-   constructorRightMode = 'hover';
+   constructorRightMode = 'overlay';
    constructorPanel = null;
  } else {
    constructorRightMode = 'docked';
@@ -466,43 +498,6 @@ function ctorRightDock(){
  render();
  if (returnFocus) taskHost.querySelector('.rsb__dock .btn')?.focus({preventScroll:true});
 }
-function mountConstructorSidebar(){
- const root = taskHost?.querySelector('.constructor-right-sidebar');
- if (!root) return;
-
- function showHoverPanel(key) {
-   constructorPanel = key;
-   if (key) constructorLastPanel = key;
-   constructorFontExpanded = null;
-   constructorColorExpanded = null;
-   root.style.setProperty('--rsb-panel-top', constructorPanelTop());
-   root.querySelector('.rsb__panels').innerHTML = constructorPanelMarkup(constructorCurrentSection());
-   const dockButton = root.querySelector('.rsb__dock .btn');
-   dockButton.title = key ? 'Встроить панель в рабочую область' : 'Развернуть панель';
-   dockButton.setAttribute('aria-label', dockButton.title);
-   for (const button of root.querySelectorAll('[data-rsb-tab]')) {
-     const active = button.dataset.rsbTab === key;
-     button.classList.toggle('is-active', active);
-     button.setAttribute('aria-pressed', String(active));
-   }
- }
-
- root.addEventListener('pointerover',event=>{
-   if (event.pointerType === 'touch') return;
-   clearTimeout(constructorRightTimer);
-   const item = event.target.closest('[data-rsb-tab]');
-   if (constructorRightMode === 'hover' && item && constructorPanel !== item.dataset.rsbTab) {
-     showHoverPanel(item.dataset.rsbTab);
-   }
- });
- root.addEventListener('pointerleave',()=>{
-   if (constructorRightMode !== 'hover' || !constructorPanel) return;
-   clearTimeout(constructorRightTimer);
-   constructorRightTimer = setTimeout(()=>{
-     if (root.isConnected && !root.matches(':hover') && !root.querySelector('.rsb__panels :focus') && !modal && !pop) showHoverPanel(null);
-   },200);
- });
-}
 function constructorAllButton(label){
  return '<button type="button" class="constructor-all-types constructor-tile" data-type-trigger="add" data-widget-id="constructor-add" data-constructor-add="true" aria-haspopup="listbox" aria-expanded="false">'+ico('dotsH')+'<span>'+esc(label)+'</span></button>';
 }
@@ -510,52 +505,107 @@ function constructorPicker(){
  const pick=(id,name,icon)=>'<button type="button" class="constructor-tile" data-action="constructorPick" data-id="'+id+'">'+icon+'<span>'+esc(name)+'</span></button>';
  return '<div class="constructor-picker" role="group" aria-label="Выбор первого вопроса">'+pick('single','Один ответ',widgetTypeIcon('single'))+pick('multi','Несколько ответов',widgetTypeIcon('multi'))+pick('text','Текстовый ответ','<span class="question-type-icon type-sample" aria-hidden="true">АБ</span>')+pick('number','Числовой ответ','<span class="question-type-icon type-sample" aria-hidden="true">123</span>')+constructorAllButton('Все вопросы',true)+'</div>';
 }
+function constructorSharedPage(id){
+ return Object.values(data.sharedPages).find(page=>page.id===id);
+}
 function constructorCurrentSection(){
- const v=activeAuthorVariant();if(!v)return null;
- const current=v.sections.find(s=>s.id===data.progressive?.activeSectionId)||v.sections.find(s=>s.id===sectionId)||v.sections.find(s=>s.kind==='grammar')||v.sections[0];
- if(current){variantId=v.id;sectionId=current.id;ensureProgressive().activeSectionId=current.id}
+ const state = ensureProgressive(), variant = activeAuthorVariant();
+ const current = constructorSharedPage(state.activeSectionId)
+   || variant?.sections.find(page=>page.id===state.activeSectionId)
+   || variant?.sections.find(page=>page.id===sectionId)
+   || variant?.sections.find(page=>page.kind==='grammar')
+   || variant?.sections[0];
+ if(current) {
+   variantId = variant?.id ?? null;
+   sectionId = current.id;
+   state.activeSectionId = current.id;
+ }
  return current;
 }
-function constructorQuestions(){
- const s=constructorCurrentSection();if(!s)return [];
- const qs=s.questions.map(getQ).filter(Boolean);if(!qs.some(q=>q.id===Number(widgetId)))widgetId=qs[0]?.id||null;return qs;
+function constructorQuestions(section=constructorCurrentSection()){
+ const questions = (section?.questions || []).map(getQ).filter(Boolean);
+ if(!questions.some(question=>question.id===Number(widgetId))) widgetId=questions[0]?.id ?? null;
+ return questions;
 }
 function constructorHasStructure(){
  return data.variants.length>1||data.variants.some(v=>v.sections.length>1||vCount(v)>1);
 }
 const ctorQuestionIcon=type=>type==='text'||type==='number'?'<span class="ctor-shop-sample">'+(type==='text'?'АБ':'123')+'</span>':widgetTypeIcon(type);
 const ctorUI={esc,ico,ib,widgetTypeIcon:ctorQuestionIcon};
-function constructorStructure(qs,docked=true){
- const v=activeAuthorVariant(),current=constructorCurrentSection();let full=data.variants.length>1||data.variants.some(v=>v.sections.length>1);
+function constructorStructure(qs,current,docked=true){
+ const variant=activeAuthorVariant();
+ const multipleVariants=data.variants.length>1;
  const arrow=(key,open)=>'<button type="button" class="ml__arrow" data-action="constructorTreeToggle" data-id="'+esc(key)+'" aria-label="'+(open?'Свернуть':'Раскрыть')+'"></button>';
  const qRow=(q,i,v,s,depth)=>'<button class="ml__item ctor-tree-question '+(q.id===Number(widgetId)&&v.id===variantId&&s.id===sectionId?'is-selected':'')+'" style="--ctor-depth:'+depth+'" data-action="constructorSelectQuestion" data-id="'+q.id+'" data-variant="'+v.id+'" data-section="'+esc(s.id)+'"><span class="ml__arrow ml__arrow--empty"></span><span class="ml__icon">'+ctorQuestionIcon(q.type==='single'&&multipleChoice(q.type,q.widgetConfig?.d||{})?'multi':q.type)+'</span><span class="ml__caption">'+esc(q.title.trim()||'Вопрос '+(i+1))+'</span></button>';
- let tree='';
- if(full){
-  tree=data.variants.map(vv=>{const vKey='v:'+vv.id,open=!constructorCollapsed.has(vKey),active=vv.id===v?.id;
-   const row='<div class="ml__item ctor-tree-branch '+(active?'is-current':'')+'" style="--ctor-depth:0" role="button" tabindex="0" aria-expanded="'+open+'" data-action="constructorSelectVariant" data-id="'+vv.id+'">'+arrow(vKey,open)+'<span class="ml__icon">'+ico('doc')+'</span><span class="ml__caption">'+esc(vv.title)+'</span><span class="ml__count ml__count--secondary">'+vCount(vv)+'</span></div>';
-   return row+(open?vv.sections.map(s=>{const key='p:'+vv.id+':'+s.id,expanded=!constructorCollapsed.has(key),selected=active&&s.id===current?.id;
-    const page='<div class="ml__item ctor-tree-branch '+(selected&&!s.questions.includes(Number(widgetId))?'is-selected':'')+'" style="--ctor-depth:1" tabindex="0" role="button" data-action="constructorSelectPage" data-id="'+esc(s.id)+'" data-variant="'+vv.id+'" aria-expanded="'+expanded+'">'+arrow(key,expanded)+'<span class="ml__icon">'+ico(s.kind==='welcome'?'flag':s.kind==='result'||s.kind==='passed'||s.kind==='failed'?'check':'doc')+'</span><span class="ml__caption">'+esc(s.title)+'</span><span class="ml__count ml__count--secondary">'+s.questions.length+'</span></div>';
-    return page+(expanded?s.questions.map(getQ).filter(Boolean).map((q,i)=>qRow(q,i,vv,s,2)).join(''):'')
-   }).join(''):'')
-  }).join('');
- }else if(v&&current)tree=qs.map((q,i)=>qRow(q,i,v,current,0)).join('');
- const title=full?'Содержание':'Вопросы';
- const optional=v&&!v.sections.some(s=>s.kind==='welcome')||v&&!v.sections.some(s=>['result','passed','failed'].includes(s.kind));
- const available=optional?'<div class="ctor-tree-optional"><span>Также доступно</span>'+(!v.sections.some(s=>s.kind==='welcome')?'<button data-action="constructorSpecialPage" data-id="welcome">'+ico('flag')+'Приветствие</button>':'')+(!v.sections.some(s=>['result','passed','failed'].includes(s.kind))?'<button data-action="constructorSpecialPage" data-id="result">'+ico('check')+'Итоговая</button>':'')+'</div>':'';
+ const sharedRow = page => '<button type="button" class="ml__item ctor-shared-page'+(page===current?' is-selected':'')+'" data-action="constructorSelectSharedPage" data-id="'+esc(page.id)+'" aria-current="'+(page===current?'page':'false')+'"><span class="ml__arrow ml__arrow--empty"></span><span class="ml__icon">'+ico(page.kind==='welcome'?'flag':'check')+'</span><span class="ml__caption">'+esc(page.title)+'</span></button>';
+
+ const topicRow = (owner,page) => {
+   const selected = owner===variant && page===current;
+   const questionRows = multipleVariants ? [] : page.questions.map(getQ).filter(Boolean);
+   const canExpand = questionRows.length>0;
+   const key = 'p:'+owner.id+':'+page.id;
+   const expanded = canExpand && !constructorCollapsed.has(key);
+   const label = '<span class="ml__icon">'+ico('doc')+'</span><span class="ml__caption">'+esc(page.title)+'</span><span class="ml__count ml__count--secondary">'+page.questions.length+'</span>';
+   const attributes = ' class="ml__item ctor-tree-branch'+(selected&&(multipleVariants||!widgetId)?' is-selected':'')+'" style="--ctor-depth:'+(multipleVariants?1:0)+'" data-action="constructorSelectPage" data-id="'+esc(page.id)+'" data-variant="'+owner.id+'" aria-current="'+(selected?'page':'false')+'"';
+   if(!canExpand) return '<button type="button"'+attributes+'><span class="ml__arrow ml__arrow--empty"></span>'+label+'</button>';
+   return '<div'+attributes+' role="button" tabindex="0" aria-expanded="'+expanded+'">'+arrow(key,expanded)+label+'</div>'
+     +(expanded?questionRows.map((question,index)=>qRow(question,index,owner,page,1)).join(''):'');
+ };
+ let topics = '';
+ if(multipleVariants) {
+   topics = data.variants.map(owner=>{
+     const key='v:'+owner.id,open=!constructorCollapsed.has(key);
+     const row='<div class="ml__item ctor-tree-branch'+(owner===variant?' is-current':'')+'" style="--ctor-depth:0" role="button" tabindex="0" aria-expanded="'+open+'" data-action="constructorSelectVariant" data-id="'+owner.id+'">'+arrow(key,open)+'<span class="ml__icon">'+ico('doc')+'</span><span class="ml__caption">'+esc(owner.title)+'</span><span class="ml__count ml__count--secondary">'+vCount(owner)+'</span></div>';
+     return row+(open?owner.sections.map(page=>topicRow(owner,page)).join(''):'');
+   }).join('');
+ } else if(variant) {
+   const first=variant.sections[0];
+   topics = variant.sections.length===1 && first.questions.length
+     ? first.questions.map(getQ).filter(Boolean).map((question,index)=>qRow(question,index,variant,first,0)).join('')
+     : variant.sections.map(page=>topicRow(variant,page)).join('');
+ }
+ const {welcome,passed,failed}=data.sharedPages;
+ const tree=sharedRow(welcome)+topics+sharedRow(passed)+sharedRow(failed);
  const activeLine = qs.length ? qs.findIndex(q=>q.id===Number(widgetId)) : 1;
  const lines = Array.from({length:Math.max(5,qs.length)},(_,index)=>
    '<span class="lsb__line'+(index===activeLine?' is-active':'')+'" aria-hidden="true"></span>').join('');
- return '<aside class="lsb constructor-structure '+(docked?'':'lsb--hover')+'" aria-label="Содержание задания"><button type="button" class="lsb__lines" data-action="constructorLeftExpand" aria-label="Развернуть содержание" title="Развернуть содержание">'+lines+'</button><div class="lsb__panel"><header class="lsb__head"><div class="lsb__title"><h3 class="lsb__name">'+title+'</h3><button class="btn btn--filled btn--style-pale btn--size-m btn--icon" data-action="constructorStructureMenu" aria-label="Добавить в содержание" title="Добавить"><span class="btn__icon">&#xEADD;</span></button></div><div class="lsb__toggle"><button type="button" class="btn btn--filled btn--style-pale btn--size-m btn--icon" data-action="constructorContents" aria-label="'+(docked?'Свернуть содержание':'Закрепить содержание')+'" title="'+(docked?'Свернуть':'Закрепить')+'"><span class="btn__icon">&#x'+(docked?'ebfa':'ebfb')+';</span></button></div></header><div class="lsb__list"><div class="ml">'+tree+'</div>'+available+'</div></div></aside>';
+ return '<aside class="lsb constructor-structure '+(docked?'':'lsb--hover')+'" aria-label="Содержание задания"><button type="button" class="lsb__lines" data-action="constructorLeftExpand" aria-label="Развернуть содержание" title="Развернуть содержание">'+lines+'</button><div class="lsb__panel"><header class="lsb__head"><div class="lsb__title"><h3 class="lsb__name">Содержание</h3><button class="btn btn--filled btn--style-pale btn--size-m btn--icon" data-action="constructorStructureMenu" aria-label="Добавить в содержание" title="Добавить"><span class="btn__icon">&#xEADD;</span></button></div><div class="lsb__toggle"><button type="button" class="btn btn--filled btn--style-pale btn--size-m btn--icon" data-action="constructorContents" aria-label="'+(docked?'Свернуть содержание':'Закрепить содержание')+'" title="'+(docked?'Свернуть':'Закрепить')+'"><span class="btn__icon">&#x'+(docked?'ebfa':'ebfb')+';</span></button></div></header><div class="lsb__list"><div class="ml">'+tree+'</div></div></div></aside>';
 }
 function constructorNavigatePage(vId,sId,qId=null){
- const v=data.variants.find(v=>v.id===Number(vId));if(!v)return;
- const s=v.sections.find(s=>s.id===sId)||v.sections.find(s=>s.kind==='grammar')||v.sections[0];if(!s)return;
- const p=ensureProgressive();p.activeVariantId=v.id;p.activeSectionId=s.id;variantId=v.id;sectionId=s.id;widgetId=qId!=null?Number(qId):s.questions[0]||null;constructorCollapsed.delete('v:'+v.id);constructorCollapsed.delete('p:'+v.id+':'+s.id);persist();render();
- if(qId!=null)requestAnimationFrame(()=>document.querySelector('#widget-'+Number(qId))?.scrollIntoView({block:'nearest'}));
+ const variant=vId==null?activeAuthorVariant():data.variants.find(item=>item.id===Number(vId));
+ if(vId!=null&&!variant) return;
+ const page=constructorSharedPage(sId)
+   || variant?.sections.find(section=>section.id===sId)
+   || variant?.sections.find(section=>section.kind==='grammar')
+   || variant?.sections[0];
+ if(!page) return;
+ const state=ensureProgressive();
+ state.activeVariantId=variant?.id ?? null;
+ state.activeSectionId=page.id;
+ variantId=state.activeVariantId;
+ sectionId=page.id;
+ widgetId=qId==null?page.questions[0] ?? null:Number(qId);
+ if(variant) {
+   constructorCollapsed.delete('v:'+variant.id);
+   constructorCollapsed.delete('p:'+variant.id+':'+page.id);
+ }
+ persist();
+ render();
+ if(qId!=null) requestAnimationFrame(()=>document.querySelector('#widget-'+Number(qId))?.scrollIntoView({block:'nearest'}));
+ else taskHost.querySelector('.constructor-scroll').scrollTop=0;
 }
-function constructorCreatePage(title,kind='custom'){
- change(()=>{let v=activeAuthorVariant();if(!v)v=newAuthorVariant();if(kind!=='custom'){const existing=v.sections.find(s=>s.kind===kind||(kind==='result'&&['passed','failed'].includes(s.kind)));if(existing){ensureProgressive().activeSectionId=existing.id;return}}
- const s={id:'page-'+Date.now()+'-'+v.sections.length,title,kind,questions:[],extras:[]};if(kind==='welcome')v.sections.unshift(s);else if(kind==='result')v.sections.push(s);else{const at=v.sections.findIndex(x=>['result','passed','failed'].includes(x.kind));v.sections.splice(at<0?v.sections.length:at,0,s)}const p=ensureProgressive();p.activeVariantId=v.id;p.activeSectionId=s.id;variantId=v.id;sectionId=s.id;widgetId=null;constructorContentsOpen=true;constructorForceStructure=true},'Добавлена страница');render();
+function constructorCreatePage(title){
+ change(()=>{
+   const variant=activeAuthorVariant()||newAuthorVariant();
+   const page=newConstructorTopic(title,'page-'+Date.now()+'-'+variant.sections.length);
+   variant.sections.push(page);
+   const state=ensureProgressive();
+   state.activeVariantId=variant.id;
+   state.activeSectionId=page.id;
+   variantId=variant.id;sectionId=page.id;widgetId=null;
+   constructorContentsOpen=true;constructorForceStructure=true;
+ },'Добавлена страница');
+ render();
 }
 function constructorProgress(){
  const v=activeAuthorVariant(),ids=v?.sections.flatMap(s=>s.questions)||[],total=ids.length,done=ids.filter(id=>{const a=answerSelection[id];return Array.isArray(a)?a.length>0:a!=null&&String(a).trim()!==''}).length;
@@ -566,18 +616,20 @@ compactDockScene.addEventListener('change', () => {
  if (isConstructorView() && constructorPanel && constructorRightMode === 'docked') render();
 });
 function constructorView(){
- ensureProgressive();const qs=constructorQuestions(),v=activeAuthorVariant(),s=constructorCurrentSection(),d=constructorDesign(data);
+ const v=activeAuthorVariant(),s=constructorCurrentSection(),qs=constructorQuestions(s),d=constructorDesign(data);
  const rightDocked = !!constructorPanel && constructorRightMode === 'docked' && !preview;
  const structure = (constructorHasStructure() || constructorForceStructure) && constructorContentsOpen
    && !preview && !(rightDocked && compactDockScene.matches);
- const extras=s?.extras||[],special=s&&['welcome','result','passed','failed'].includes(s.kind);
+ const extras=s?.extras||[],special=s && Object.hasOwn(SHARED_CONSTRUCTOR_PAGES,s.kind);
  const cover=d.settings.cover?'<div class="constructor-cover"><span class="constructor-cover-shape" aria-hidden="true"></span><span class="constructor-cover-shape shape-right" aria-hidden="true"></span><span class="constructor-cover-dot" aria-hidden="true"></span>'+(preview?'<h1>'+esc(data.title)+'</h1>':'<input class="constructor-cover-title" data-constructor-title aria-label="Название на обложке" value="'+esc(data.title==='Новое задание'?'':data.title)+'" placeholder="Новое задание">')+'</div>':'';
- const navTitle=v&&v.sections.length>1&&s?'<div class="ctor-page-heading"><span>'+esc(v.title)+'</span><h2>'+esc(s.title)+'</h2>'+(!preview?ib('dotsH','constructorPageMenu','Действия страницы','',s.id):'')+'</div>':'';
- const pageAt=v&&s?v.sections.indexOf(s):-1,prevPage=pageAt>0?v.sections[pageAt-1]:null,nextPage=pageAt>=0?v.sections[pageAt+1]:null;
+ const navTitle=s&&(special||data.variants.length>1||v?.sections.length>1)?'<div class="ctor-page-heading">'+(!special&&v?'<span>'+esc(v.title)+'</span>':'')+'<h2>'+esc(s.title)+'</h2>'+(!preview?ib('dotsH','constructorPageMenu','Действия страницы','',s.id):'')+'</div>':'';
+ const {welcome,passed,failed}=data.sharedPages;
+ const pages=[welcome,...(v?.sections||[]),passed,failed];
+ const pageAt=pages.indexOf(s),prevPage=pageAt>0?pages[pageAt-1]:null,nextPage=pageAt>=0?pages[pageAt+1]:null;
  const footer='<div class="constructor-footer">'+(preview&&prevPage?'<button class="ctor-prev" data-action="constructorPreviewPage" data-id="'+esc(prevPage.id)+'">Назад</button>':'')+'<button class="primary-btn constructor-submit" data-action="'+(preview?(nextPage?'constructorPreviewPage':'submitPreview'):'constructorSend')+'" '+(preview&&nextPage?'data-id="'+esc(nextPage.id)+'"':'')+'>'+(preview&&nextPage?'Далее':'Отправить')+'</button></div>';
- const questionContent=qs.length?qs.map(q=>widget(q,qs.length===1?'first':'progressive')).join(''):(!preview&&!special?constructorPicker():special?(!preview&&!extras.length?'<div class="ctor-special-empty"><strong>'+esc(s.title)+'</strong><p>Добавьте текст или другие виджеты на страницу.</p><button data-action="constructorPanel" data-id="shop">Добавить виджет</button></div>':''):'<p>В задании пока нет вопросов</p>');
+ const questionContent=qs.length?qs.map(q=>widget(q,qs.length===1?'first':'progressive')).join(''):(!preview&&!special?constructorPicker():special?(!preview&&!extras.length?'<div class="ctor-special-empty"><p>Добавьте текст или другие виджеты на страницу.</p><button data-action="constructorPanel" data-id="shop">Добавить виджет</button></div>':''):'<p>В задании пока нет вопросов</p>');
  const content='<main class="bw__canvas constructor-scroll" data-content-theme="'+d.theme+'" style="'+esc(constructorStyleVars(data))+'" aria-label="Холст конструктора задания"><div class="constructor-page '+(device==='phone'?'is-phone':device==='tablet'?'is-tablet':device==='laptop'?'is-laptop':'')+'">'+cover+(preview&&d.settings.progress?constructorProgress():'')+'<article class="constructor-form section-card '+(preview?'preview-mode':'')+'">'+navTitle+questionContent+extras.map((w,i)=>renderConstructorExtra({...w,id:w.id||'legacy-'+i},preview,ctorUI)).join('')+footer+'</article></div></main>';
- return '<div class="bw__body workspace constructor-workspace constructor-workbench '+(structure?'has-contents':'')+(rightDocked?' has-panel':'')+'">'+(!preview?constructorStructure(qs,structure):'')+content+(!preview?constructorRightSidebar(s):'')+'</div>';
+ return '<div class="bw__body workspace constructor-workspace constructor-workbench '+(structure?'has-contents':'')+(rightDocked?' has-panel':'')+'">'+(!preview?constructorStructure(qs,s,structure):'')+content+(!preview?constructorRightSidebar(s):'')+'</div>';
 }
 function constructorAddQuestion(type,after=null){
  if(!WIDGET_TYPES.includes(type)&&type!=='multi')return;const current=constructorCurrentSection();if(current&&['welcome','result','passed','failed'].includes(current.kind)){toast('Выберите страницу с вопросами');return}
@@ -595,7 +647,7 @@ function constructorChooseType(after=null){
 
 function constructorAddExtra(kind){
  if(!Object.hasOwn(EXTRA_LABELS,kind))return;
- change(()=>{let v=activeAuthorVariant();if(!v)v=newAuthorVariant();let s=constructorCurrentSection();if(!s)s=v.sections[0];const p=ensureProgressive();p.activeVariantId=v.id;p.activeSectionId=s.id;variantId=v.id;sectionId=s.id;
+ change(()=>{let s=constructorCurrentSection();if(!s){const v=activeAuthorVariant()||newAuthorVariant();s=v.sections[0];variantId=v.id;sectionId=s.id;ensureProgressive().activeSectionId=s.id;}
  const w={id:'extra-'+Date.now()+'-'+s.extras.length,type:kind,title:kind==='heading'?'':kind==='button'?'Кнопка':kind==='materials'?'Материалы':'',text:'',url:'',level:'h2'};s.extras.push(w)},'Добавлен виджет');render();
  requestAnimationFrame(()=>document.querySelector('.ctor-extra:last-of-type')?.scrollIntoView({block:'nearest'}));
 }
@@ -766,7 +818,7 @@ function secondary(){
  return `<div class="secondary-view"><h2>${tab==='answers'?'Ответы':'Аналитика'}</h2>${tab==='answers'?`<div class="table-wrap"><table class="comparison-table answer-table"><thead><tr><th>Ученик</th><th>Вариант</th><th>Баллы</th><th>Результат</th></tr></thead><tbody>${res.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.variant}</td><td>${r.score} из ${data.max}</td><td class="${r.score>=data.threshold?'answer-pass':'answer-fail'}">${r.score>=data.threshold?'Сдал':'Не сдал'}</td></tr>`).join('')}</tbody></table>${res.length?'':'<div class="empty context-empty"><strong>Пока нет ответов</strong><span>Здесь появятся результаты учеников после прохождения задания.</span></div>'}</div>`:`<div class="metric-row"><div class="metric"><strong>${data.variants.length}</strong><small>Варианты</small></div><div class="metric"><strong>${res.length}</strong><small>Прошли задание</small></div><div class="metric"><strong>${passed}</strong><small>Сдали</small></div><div class="metric"><strong>${res.length-passed}</strong><small>Не сдали</small></div></div>${res.length?`<div class="stat-breakdown"><h3>Результаты прохождения</h3><div class="stat-bar"><span style="width:${100*passed/res.length}%"></span></div><div>Сдали: ${passed} · Не сдали: ${res.length-passed}</div></div>`:'<div class="empty">Статистика появится после прохождения задания.</div>'}<p class="demo-muted">Демонстрационные данные, без подключения к LMS.</p>`}</div>`
 }
 function notifyFrame(){if(window.parent!==window)window.parent.postMessage({type:'lms-demo-state',route:currentRoute(),state:{screen:screenName(),fill:demoFill,master:masterWidth,drawer:masterOpen?(masterDocked?'docked':'open'):'closed',role:registry.state.role,registryTab:registry.state.tab,progressive:isProgressiveView(),progressiveStructure:hasAuthorStructure()}},location.origin)}
-function render(focusSearch=false){closeCanvasTypeMenu();const panelScroll=document.querySelector('.ctor-panel-scroll,.shop__list')?.scrollTop||0;let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas,.constructor-scroll')?.scrollTop||0;ensureHost();backgroundRender();canvasAuthorMounts.splice(0).forEach(m=>m.destroy());taskHost.classList.toggle("is-alternate",isConstructorView());taskHost.innerHTML=isConstructorView()?'<div class="bw constructor-shell">'+constructorHeader()+constructorView()+'</div>':`<div class="app-shell master-width-${masterWidth}">${header()}${rail()}<section class="workspace ${view==='editor'&&tab==='main'?'is-constructor':''}">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;mountCanvasAuthor();if(isConstructorView())mountConstructorSidebar();const ctorScroll=taskHost.querySelector('.ctor-panel-scroll,.shop__list');if(ctorScroll)ctorScroll.scrollTop=panelScroll;taskHost.inert=!cardOpen;taskHost.setAttribute("aria-hidden",String(!cardOpen));
+function render(focusSearch=false){closeCanvasTypeMenu();const contentsScroll=taskHost?.querySelector('.constructor-structure .lsb__list')?.scrollTop||0;const panelScroll=document.querySelector('.ctor-panel-scroll,.shop__list')?.scrollTop||0;let caret=focusSearch?document.activeElement?.selectionStart:null,scroll= document.querySelector('.editor-canvas,.constructor-scroll')?.scrollTop||0;ensureHost();backgroundRender();canvasAuthorMounts.splice(0).forEach(m=>m.destroy());taskHost.classList.toggle("is-alternate",isConstructorView());taskHost.innerHTML=isConstructorView()?'<div class="bw constructor-shell">'+constructorHeader()+constructorView()+'</div>':`<div class="app-shell master-width-${masterWidth}">${header()}${rail()}<section class="workspace ${view==='editor'&&tab==='main'?'is-constructor':''}">${tab!=='main'?secondary():view==='editor'?editorView():rootView()}</section></div>`;mountCanvasAuthor();const ctorScroll=taskHost.querySelector('.ctor-panel-scroll,.shop__list');if(ctorScroll)ctorScroll.scrollTop=panelScroll;const contentsList=taskHost.querySelector('.constructor-structure .lsb__list');if(contentsList)contentsList.scrollTop=contentsScroll;taskHost.inert=!cardOpen;taskHost.setAttribute("aria-hidden",String(!cardOpen));
  if (standaloneView) {
    const reopen = app.querySelector('.standalone-reopen');
    const wasHidden = reopen.hidden;
@@ -894,7 +946,7 @@ document.addEventListener('click',e=>{
   const action=el.dataset.action,id=el.dataset.id;
   if(action==='dismissModal'&&e.target!==el)return;
   if(action!=='noop'&&action!=='answer'&&preview&&['editQuestion','instruction','material','widgets','sectionMenu'].includes(action))return;
-  if(!['constructorDeviceMenu','constructorStructureMenu','constructorPageMenu','constructorAddMenu','constructorMore','constructorStyle','filterMenu','addMenu','questionMenu','editorMenu','sectionMenu','masterAddMenu','regIssuedMenu','regQuickFilterMenu','progressiveAddMenu','canvasWidgetMenu'].includes(action)&&pop){pop=null;renderPop()}
+  if(!['constructorDeviceMenu','constructorSpecialPage','constructorStructureMenu','constructorPageMenu','constructorAddMenu','constructorMore','constructorStyle','filterMenu','addMenu','questionMenu','editorMenu','sectionMenu','masterAddMenu','regIssuedMenu','regQuickFilterMenu','progressiveAddMenu','canvasWidgetMenu'].includes(action)&&pop){pop=null;renderPop()}
   switch(action){
     case 'regTab':registry.setTab(id);goRegistry();return;
     case 'regTeacher':registry.clearFilters();registry.state.teacher=id;registry.state.tab='school';goRegistry();return;
@@ -959,16 +1011,25 @@ document.addEventListener('click',e=>{
     case 'constructorExtraDelete':{const s=constructorCurrentSection(),w=constructorExtraById(id);if(w&&s){change(()=>s.extras=s.extras.filter(x=>x!==w),'Виджет удалён');render()}return}
     case 'ctorExtraLink':{const w=constructorExtraById(id),url=safeMediaUrl(w?.url);if(url)window.open(url,'_blank','noopener,noreferrer');return}
     case 'constructorStructureMenu':showPop(el,[{label:'Вопрос',icon:'plus',action:'constructorPanel',id:'shop'},{label:'Страница (тема)',icon:'doc',action:'constructorPageDialog'},{label:'Вариант',icon:'layers',action:'constructorNewVariant'}]);return;
-    case 'constructorPageMenu':showPop(el,[{label:'Переименовать',icon:'edit',action:'constructorRenamePage'},{label:'Добавить страницу',icon:'doc',action:'constructorPageDialog'},{label:'Добавить вопрос',icon:'plus',action:'constructorPanel',id:'shop'}]);return;
+    case 'constructorPageMenu':showPop(el,[{label:'Переименовать',icon:'edit',action:'constructorRenamePage'},{label:'Добавить страницу',icon:'doc',action:'constructorPageDialog'},{label:constructorSharedPage(sectionId)?'Добавить виджет':'Добавить вопрос',icon:'plus',action:'constructorPanel',id:'shop'}]);return;
     case 'constructorPageDialog':showModal('constructorPage');return;
     case 'constructorRenamePage':showModal('constructorPage',{rename:true});return;
-    case 'constructorSpecialPage':if(['welcome','result'].includes(id)){constructorCreatePage(id==='welcome'?'Приветствие':'Итоговая',id);render()}return;
+    case 'constructorSpecialPage':{
+      if(id==='welcome'){
+        constructorForceStructure=true;constructorContentsOpen=true;
+        constructorNavigatePage(null,data.sharedPages.welcome.id);
+      }else if(id==='result'){
+        showPop(el,[data.sharedPages.passed,data.sharedPages.failed].map(page=>({label:page.title,action:'constructorSelectSharedPage',id:page.id})));
+      }
+      return;
+    }
+    case 'constructorSelectSharedPage':constructorNavigatePage(null,id);return;
     case 'constructorNewVariant':constructorNewVariant();return;
     case 'constructorTreeToggle':constructorCollapsed.has(id)?constructorCollapsed.delete(id):constructorCollapsed.add(id);render();return;
     case 'constructorSelectVariant':constructorNavigatePage(id);return;
     case 'constructorSelectPage':constructorNavigatePage(el.dataset.variant,id);return;
     case 'constructorSelectQuestion':constructorNavigatePage(el.dataset.variant,el.dataset.section,id);return;
-    case 'constructorPreviewPage':if(activeAuthorVariant())constructorNavigatePage(activeAuthorVariant().id,id);return;
+    case 'constructorPreviewPage':constructorNavigatePage(null,id);return;
     case 'constructorTheme':{const d=constructorDesign(data);if(['light','dark'].includes(id)){d.theme=id;change(()=>data.constructorDesign=d,'Изменена тема');render()}return}
     case 'constructorExpandFont':constructorFontExpanded=constructorFontExpanded===id?null:id;render();return;
     case 'constructorExpandColor':constructorColorExpanded=constructorColorExpanded===id?null:id;render();return;
@@ -1049,7 +1110,7 @@ document.addEventListener('click',e=>{
     case 'submitPreview':preview=false;render();toast('Предпросмотр завершён');return;
     case 'answer':{const q=getQ(id),i=Number(el.dataset.index);if(preview){if(multipleChoice(q.type,q.widgetConfig?.d||{})){const old=answerSelection[q.id]||[];answerSelection[q.id]=old.includes(i)?old.filter(x=>x!==i):[...old,i]}else answerSelection[q.id]=i;render()}else{change(()=>{q.correct=i;if(multipleChoice(q.type,q.widgetConfig?.d||{})&&q.widgetConfig?.d?.items?.[i])q.widgetConfig.d.items[i].key=!q.widgetConfig.d.items[i].key;syncCanvasConfig(q);widgetId=q.id},'Изменён эталонный ответ');render()}return}
     case 'bank':if(view==='editor'||isConstructorView()){showModal('bank')}else navigate('questions');return;
-    case 'attachQuestion':{if(isConstructorView()&&!activeAuthorVariant()){change(()=>newAuthorVariant());constructorQuestions()}let s=getS(),qid=Number(id);if(s.questions.includes(qid)){toast('Вопрос уже добавлен')}else{change(()=>attachToSection(qid,s),'Вопрос добавлен из банка');widgetId=qid;expanded.add(s.id);toast('Вопрос добавлен')}modal=null;render();return}
+    case 'attachQuestion':{if(isConstructorView()){if(constructorSharedPage(sectionId)){toast('Выберите страницу с вопросами');return}if(!activeAuthorVariant()){change(()=>newAuthorVariant());constructorQuestions(constructorCurrentSection())}}let s=getS(),qid=Number(id);if(s.questions.includes(qid)){toast('Вопрос уже добавлен')}else{change(()=>attachToSection(qid,s),'Вопрос добавлен из банка');widgetId=qid;expanded.add(s.id);toast('Вопрос добавлен')}modal=null;render();return}
     case 'widgets':showModal('widgets');return;
     case 'addCustomWidget':showModal('customWidget',{kind:id});return;
     case 'instruction':showModal('instruction');return;
@@ -1086,7 +1147,7 @@ document.addEventListener('submit',e=>{
   if(m.type==='question'){const title=String(f.get('title')).trim();if(!title)return;const answers=String(f.get('answers')).split('\n').map(x=>x.trim()).filter(Boolean);const q={title,type:String(f.get('type')),points:Number(f.get('points')),difficulty:Number(f.get('difficulty')),verification:String(f.get('verification')),answers,correct:Math.max(0,Math.min(answers.length-1,Number(f.get('correct'))-1))};change(()=>{if(m.id){Object.assign(getQ(m.id),q)}else{q.id=nextId(data.questions);data.questions.push(q);selectedQ=q.id;if(m.attach){let s=getS();attachToSection(q.id,s);widgetId=q.id;expanded.add(s.id)}}},m.id?'Отредактирован вопрос':'Добавлен вопрос');message=m.id?'Вопрос сохранён':'Вопрос добавлен'}
   else if(m.type==='threshold'){change(()=>data.threshold=Number(f.get('threshold')),'Изменён порог сдачи')}
   else if(m.type==='variant'){const id=nextId(data.variants),title=String(f.get('title')).trim()||`Вариант ${id}`;let ids=[];if(m.generated){let available=data.questions.map(q=>q.id);for(let i=available.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[available[i],available[j]]=[available[j],available[i]]}ids=available.slice(0,Number(f.get('count')))}change(()=>data.variants.push({id,title,method:m.generated?'auto':'manual',sections:sections(ids)}),`Создан ${title}`);modal=null;navigate('editor',id);toast('Вариант создан');return}
-  else if(m.type==='customWidget'){change(()=>{if(isConstructorView()&&!activeAuthorVariant()){const v=newAuthorVariant();variantId=v.id;sectionId=v.sections[0].id}getS().extras.push({type:m.kind,title:String(f.get('title')).trim(),text:String(f.get('text'))})},'Добавлен виджет');message='Виджет добавлен'}
+  else if(m.type==='customWidget'){change(()=>{if(isConstructorView()&&!constructorCurrentSection()){const v=newAuthorVariant();variantId=v.id;sectionId=v.sections[0].id}(isConstructorView()?constructorCurrentSection():getS()).extras.push({type:m.kind,title:String(f.get('title')).trim(),text:String(f.get('text'))})},'Добавлен виджет');message='Виджет добавлен'}
   else if(m.type==='constructorPage'){const name=String(f.get('title')).trim();if(!name)return;modal=null;if(m.rename){change(()=>constructorCurrentSection().title=name,'Переименована страница');render()}else{constructorCreatePage(name)}return}
    else if(m.type==='section'){const name=String(f.get('title')).trim();if(!name)return;change(()=>{if(m.rename)getS().title=name;else{const id='section-'+Date.now();getV().sections.splice(Math.max(1,getV().sections.length-2),0,{id,title:name,kind:'custom',questions:[],extras:[]});sectionId=id;widgetId=null;expanded.add(id)}},'Изменено содержание');message='Раздел сохранён'}
   else if(m.type==='registryFolder'){registry.createFolder(String(f.get('title')).trim());message='Папка создана'}
@@ -1095,7 +1156,7 @@ document.addEventListener('submit',e=>{
   else if(m.type==='publish'){change(()=>data.published=!data.published,data.published?'Снята публикация':'Задание опубликовано');message=data.published?'Задание опубликовано (демо)':'Задание снято с публикации'}
   else if(m.type==='instruction'){change(()=>getS().instruction=String(f.get('text')),'Изменена инструкция')}
   else if(m.type==='resetEditor'&&editorBaseline){change(()=>{data=clone(editorBaseline)});if(!getV()?.sections.some(s=>s.id===sectionId))sectionId=getV()?.sections[0]?.id;widgetId=getS()?.questions[0]||null;message='Изменения сброшены'}
-  else if(m.type==='reset'){data=initial();persist();undoStack=[];redoStack=[];selectedQ=2;modal=null;navigate('questions');toast('Демоданные восстановлены');return}
+  else if(m.type==='reset'){data=initial();if(alternateLayout)normalizeConstructorPages(data);persist();undoStack=[];redoStack=[];selectedQ=2;modal=null;navigate('questions');toast('Демоданные восстановлены');return}
   modal=null;render();toast(message)
 });
 window.addEventListener('message',e=>{

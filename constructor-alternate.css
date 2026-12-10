@@ -186,11 +186,6 @@
 .constructor-structure .ml__caption{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--font-font-size-font-size_m)}
 .constructor-structure .ml__count{font-size:var(--font-font-size-font-size_m);color:var(--text-label_text-color);padding-right:6px;flex:none}
 .constructor-structure .ctor-tree-branch.is-current .ml__caption{font-weight:600}
-.constructor-structure .ctor-tree-optional{display:flex;flex-direction:column;gap:3px;margin:14px 0 0;color:var(--text-label_text-color);font-size:var(--font-font-size-font-size_m)}
-.constructor-structure .ctor-tree-optional>span{text-align:center;padding-bottom:6px}
-.constructor-structure .ctor-tree-optional button{display:flex;align-items:center;gap:7px;color:var(--text-label_text-color);text-align:left;padding:6px 8px;border-radius:5px}
-.constructor-structure .ctor-tree-optional button:hover{background:#edf3fa;color:var(--text-label_hover_text-color)}
-.constructor-structure .ctor-tree-optional svg{width:16px;height:16px}
 .ctor-extra{position:relative;margin:18px 4px;padding:14px 12px;min-width:0;border:1px solid transparent;border-radius:6px;color:var(--ctor-text);font-size:var(--ctor-body-size);font-weight:var(--ctor-body-weight)}
 .ctor-extra:not(:has(.ctor-divider)):hover,.ctor-extra:focus-within{border-color:var(--ctor-secondary)}
 .ctor-extra-tools{position:absolute;top:-11px;right:8px;display:flex;align-items:center;gap:6px;border-radius:12px;padding:0 5px;background:var(--ctor-surface);font-size:12px;color:var(--ctor-label);opacity:0;pointer-events:none}
