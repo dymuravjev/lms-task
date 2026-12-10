@@ -43,7 +43,7 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==
 document.querySelector('.approval-panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.device){device=b.dataset.device;fit();signal('resolution',device);}else if(b.dataset.fill)signal('fill',b.dataset.fill);else if(b.dataset.role)signal('role',b.dataset.role);else if(b.dataset.master)signal('master',b.dataset.master);else if(b.dataset.drawer)signal('drawer',b.dataset.drawer);else if(b.dataset.quick)signal('quick',b.dataset.quick);});
 frame.addEventListener('load',()=>{signal('resolution',device)});
 window.addEventListener('hashchange',()=>signal('route',location.hash));
-const sceneUrl = new URL('demo.html?v=contents-plus-1', location.href);
+const sceneUrl = new URL('demo.html?v=contents-plus-1&verify=0000747c', location.href);
 if (registryView) sceneUrl.searchParams.set('view', 'registry');
 sceneUrl.hash = route;
 frame.src = sceneUrl.href;
