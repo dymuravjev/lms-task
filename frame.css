@@ -23,7 +23,7 @@
 .registry-frame .approval-head{display:none}
 .registry-frame .approval-layout{padding:0;height:100%;grid-template-columns:minmax(0,1fr) var(--approval-side)}
 .registry-frame #stage-holder{border-radius:0;box-shadow:none}
-.registry-frame .approval-panel.df-panel{padding:0;gap:0;border-radius:8px;font-size:var(--font-font-size-font-size_m)}
+.registry-frame .approval-panel.df-panel{padding:0;gap:0;border-radius:8px;background:#f0f0f0;font-size:var(--font-font-size-font-size_m)}
 .registry-frame .df-panel__top{gap:4px;padding-top:8px}
 .registry-frame .df-devices{padding-left:6px}.registry-frame .df-size{padding-left:12px;font-size:var(--font-font-size-font-size_xs);margin:1px 0 5px}
 .registry-frame .df-card--scen{position:relative;border-radius:8px;padding:6px;background:#f0f0f0;gap:2px}
@@ -71,5 +71,5 @@
 .scenario-toggle:focus-visible{outline:2px solid #0085f2;outline-offset:3px}
 
 .registry-frame .df-card--scen[hidden],
-.registry-frame #action-heading[hidden],
-.registry-frame #action-options[hidden]{display:none}
+.registry-frame #action-heading,
+.registry-frame #action-options{display:none}
