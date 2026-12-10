@@ -30,7 +30,8 @@
 .constructor-cover-dot{position:absolute;z-index:-1;top:-72px;left:43%;width:132px;height:132px;background:#e9f6fd;border-radius:50%}
 .constructor-cover :is(input,h1){position:relative;width:100%;min-width:0;padding:2px 0;margin:0;color:#000000;border:0;outline:0;background:transparent;font-size:var(--font-font-size-font-size_6xl);font-weight:var(--font-font-weight-regular);line-height:1.25}
 .constructor-cover input::placeholder{color:#8aabbf}
-.constructor-cover input:focus{box-shadow:0 1px #8299b9}
+.constructor-cover :is(.constructor-cover-title,h1){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.constructor-cover input:focus{box-shadow:0 1px #8299b9;text-overflow:clip}
 .task-panel.is-alternate .constructor-form.section-card{max-width:none;width:100%;min-height:0;padding:12px 12px 16px;border-radius:8px;box-shadow:none;margin:0}
 .constructor-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:center;align-items:center;gap:8px;padding:28px clamp(4px,8%,110px);min-height:162px;border-radius:5px;background:#f6f6f6}
 .constructor-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-height:86px;white-space:normal;text-align:center;padding:10px 3px;border-radius:8px;color:var(--muted);font-size:var(--font-font-size-font-size_s);line-height:1.2}
@@ -89,7 +90,6 @@
 .constructor-page .constructor-add-line:hover{background:color-mix(in srgb,var(--ctor-surface),var(--ctor-accent) 7%)}
 .constructor-page .constructor-footer{padding-top:var(--ctor-pad-y,40px);gap:12px}
 .constructor-page .ctor-page-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px 4px}
-.constructor-page .ctor-page-heading>span{font-size:var(--font-font-size-font-size_s);color:var(--ctor-label)}
 .constructor-page .ctor-page-heading h2{flex:1;margin:0;font-family:var(--ctor-heading-font);font-size:var(--ctor-h2-size);font-weight:var(--ctor-h2-weight);color:var(--ctor-heading)}
 .constructor-page .ctor-page-heading .icon-button{width:28px;height:28px}
 .constructor-page .ctor-page-heading .icon-button .lms-kit-icon{font-size:16px;width:16px;height:16px}
@@ -187,6 +187,19 @@
 .constructor-structure .ml__caption{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--font-font-size-font-size_m)}
 .constructor-structure .ml__count{font-size:var(--font-font-size-font-size_m);color:var(--text-label_text-color);padding-right:6px;flex:none}
 .constructor-structure .ctor-tree-branch.is-current .ml__caption{font-weight:600}
+.ctor-topic-entry{position:relative}
+.ctor-topic-entry>.ml__item{width:100%}
+.ctor-topic-entry>.ctor-topic-menu{
+ position:absolute;z-index:2;inset-inline-end:32px;top:50%;transform:translateY(-50%);
+ width:24px;height:24px;opacity:0;pointer-events:none;
+}
+.ctor-topic-entry>.ctor-topic-menu .lms-kit-icon{width:16px;height:16px;font-size:16px}
+.ctor-topic-entry:is(:hover,:focus-within)>.ctor-topic-menu{opacity:1;pointer-events:auto}
+.ctor-topic-entry:is(:hover,:focus-within) .ml__caption{padding-inline-end:24px}
+@media(hover:none){
+ .ctor-topic-entry>.ctor-topic-menu{opacity:1;pointer-events:auto}
+ .ctor-topic-entry .ml__caption{padding-inline-end:24px}
+}
 .ctor-extra{position:relative;margin:18px 4px;padding:14px 12px;min-width:0;border:1px solid transparent;border-radius:6px;color:var(--ctor-text);font-size:var(--ctor-body-size);font-weight:var(--ctor-body-weight)}
 .ctor-extra:not(:has(.ctor-divider)):hover,.ctor-extra:focus-within{border-color:var(--ctor-secondary)}
 .ctor-extra-tools{position:absolute;top:-11px;right:8px;display:flex;align-items:center;gap:6px;border-radius:12px;padding:0 5px;background:var(--ctor-surface);font-size:12px;color:var(--ctor-label);opacity:0;pointer-events:none}
