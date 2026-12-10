@@ -58,7 +58,7 @@ try {
   // Copy the old shared card once so subsequent registry edits stay in main.
   if (standaloneView === 'card' && snapshot === null) localStorage.setItem(STORE, JSON.stringify(data));
 } catch {}
-let view='questions',variantId=1,sectionId='grammar',widgetId=1,selectedQ=2,masterOpen=false,masterDocked=false,cardExpanded=false,editorBaseline=null,expanded=new Set(['grammar','written']),device='desktop',preview=false,answerSelection={},searchText='',filter='all',tab='main',panel=null,modal=null,pop=null,bulk=false,checked=new Set(),undoStack=[],redoStack=[],toastTimer;
+let view='questions',variantId=1,sectionId='grammar',widgetId=1,selectedQ=2,masterOpen=false,masterDocked=false,cardExpanded=false,editorBaseline=null,expanded=new Set(['grammar','written']),device=alternateLayout?'laptop':'desktop',preview=false,answerSelection={},searchText='',filter='all',tab='main',panel=null,modal=null,pop=null,bulk=false,checked=new Set(),undoStack=[],redoStack=[],toastTimer;
 const app=document.getElementById('app');
 const persist=()=>{try{if(!alternateLayout||demoFill==='typical')localStorage.setItem(modelKey(),JSON.stringify(demoFill==='typical'?data:typicalData))}catch(e){}};
 const log=message=>data.log.unshift({message,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
@@ -376,12 +376,39 @@ function progressiveView(){
 }
 
 /* Alternative card: same author widgets, separate working model, simplified constructor. */
+const CONSTRUCTOR_RESOLUTIONS = [
+ {id:'desktop', label:'Монитор', range:'1440 и выше', glyph:'e730'},
+ {id:'laptop', label:'Ноутбук', range:'1280 – 1439'},
+ {id:'tablet', label:'Планшет', range:'768 – 1279'},
+ {id:'phone', label:'Телефон', range:'767 и меньше', glyph:'e637'},
+];
+
+function constructorResolutionIcon({id,glyph}){
+ if(glyph) return '<span class="ctor-resolution-icon" aria-hidden="true">&#x'+glyph+';</span>';
+ const screen = id==='laptop'
+   ? '<rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="M2 19h20"/>'
+   : '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M11 16h2"/>';
+ return '<span class="ctor-resolution-icon" aria-hidden="true"><svg viewBox="0 0 24 24">'+screen+'</svg></span>';
+}
+function constructorResolutionSwitch(){
+ const options = CONSTRUCTOR_RESOLUTIONS.map(resolution=>{
+   const {id,label}=resolution;
+   return '<button type="button" class="tumbler__item" role="radio" aria-checked="'+(device===id)+'" tabindex="'+(device===id?'0':'-1')+'" aria-label="'+label+'" title="'+label+'" data-action="device" data-id="'+id+'">'+constructorResolutionIcon(resolution)+'</button>';
+ }).join('');
+ return '<div class="bhd__center constructor-device"><div class="tumbler tumbler--size-m ctor-resolution-switch"><div class="ctor-resolution-options" role="radiogroup" aria-label="Разрешение экрана">'+options+'</div><button type="button" class="tumbler__item ctor-device-more" data-action="constructorDeviceMenu" aria-label="Другие размеры экрана" title="Другие размеры экрана" aria-haspopup="dialog" aria-expanded="false"><span class="ctor-resolution-icon" aria-hidden="true">&#xeab4;</span></button></div></div>';
+}
+function constructorResolutionRows(){
+ return CONSTRUCTOR_RESOLUTIONS.map(resolution=>{
+   const {id,label,range}=resolution;
+   return '<div class="ctor-resolution-row"><button type="button" class="ctor-resolution-pick" data-action="device" data-id="'+id+'" aria-pressed="'+(device===id)+'">'+constructorResolutionIcon(resolution)+'<span><span class="ctor-resolution-name">'+label+'</span><span class="ctor-resolution-range">'+range+'</span></span></button></div>';
+ }).join('');
+}
+
 function constructorHeader(){
  const date=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'short'}).replace('.','');
  const glyph=(code,cls='btn__icon')=>'<span class="'+cls+'" aria-hidden="true">&#x'+code+';</span>';
  const tool=(action,label,code,disabled=false)=>'<button type="button" class="btn btn--ghost btn--style-secondary btn--size-xl btn--icon ctor-header-command" data-action="'+action+'" aria-label="'+label+'" title="'+label+'" '+(disabled?'disabled':'')+'>'+glyph(code)+'</button>';
- const deviceButton=(key,label,code)=>'<button type="button" class="tumbler__item" role="radio" aria-checked="'+(device===key)+'" aria-label="'+label+'" title="'+label+'" data-action="device" data-id="'+key+'">'+glyph(code,'tumbler__icon')+'</button>';
- return '<header class="bhd bhd--editing constructor-header" aria-label="Шапка конструктора"><div class="bhd__title constructor-name"><span class="ctor-title-icon">'+glyph('eb5f','bhd__title-icon')+'</span><input data-constructor-title aria-label="Название задания" size="'+Math.max(12,Math.min(34,data.title.length+2))+'" value="'+esc(data.title)+'" placeholder="Новое задание"></div><div class="bhd__center constructor-device"><div class="tumbler tumbler--size-m" role="radiogroup" aria-label="Представление">'+deviceButton('desktop','Десктоп','e730')+deviceButton('phone','Мобильное','e637')+'</div><button class="btn btn--filled btn--style-pale btn--size-m btn--icon ctor-device-more" data-action="constructorDeviceMenu" aria-label="Другие размеры экрана" title="Другие размеры экрана" aria-haspopup="menu" aria-pressed="'+(!['desktop','phone'].includes(device))+'">'+glyph('eab4')+'</button></div><div class="bhd__actions constructor-actions"><div class="bhd__history constructor-history">'+tool('undo','Отменить','e6cf',!undoStack.length)+tool('redo','Повторить','e6ca',!redoStack.length)+tool('constructorRestore','Сбросить','e629',!editorBaseline||JSON.stringify(data)===JSON.stringify(editorBaseline))+tool('preview','Предпросмотр','eab9')+tool('constructorSaveTemplate','Сохранить шаблон','e61a')+'</div><div class="constructor-save-close"><div class="constructor-save-line"><div class="bhd__revision constructor-author"><img class="bhd__revision-image" src="'+esc(window.RegistryAssets?.profile||'assets/avatars/profile.webp')+'" alt="Автор"><span>'+esc(date)+'</span></div><button type="button" class="publish '+(data.published?'is-published':'')+'" data-action="publish">'+(data.published?'Опубликовано':'Опубликовать')+'</button><button type="button" class="btn-save bhd__save-check" data-action="save" aria-label="Сохранить" title="Сохранить">'+glyph('e75e')+'</button></div><button type="button" class="close-button close-button--tool-button close-button--size-l" data-action="closeCard" aria-label="Закрыть карточку" title="Закрыть карточку"></button></div></div></header>';
+ return '<header class="bhd bhd--editing constructor-header" aria-label="Шапка конструктора"><div class="bhd__title constructor-name"><span class="ctor-title-icon">'+glyph('eb5f','bhd__title-icon')+'</span><input data-constructor-title aria-label="Название задания" size="'+Math.max(12,Math.min(34,data.title.length+2))+'" value="'+esc(data.title)+'" placeholder="Новое задание"></div>'+constructorResolutionSwitch()+'<div class="bhd__actions constructor-actions"><div class="bhd__history constructor-history">'+tool('undo','Отменить','e6cf',!undoStack.length)+tool('redo','Повторить','e6ca',!redoStack.length)+tool('constructorRestore','Сбросить','e629',!editorBaseline||JSON.stringify(data)===JSON.stringify(editorBaseline))+tool('preview','Предпросмотр','eab9')+tool('constructorSaveTemplate','Сохранить шаблон','e61a')+'</div><div class="constructor-save-close"><div class="constructor-save-line"><div class="bhd__revision constructor-author"><img class="bhd__revision-image" src="'+esc(window.RegistryAssets?.profile||'assets/avatars/profile.webp')+'" alt="Автор"><span>'+esc(date)+'</span></div><button type="button" class="publish '+(data.published?'is-published':'')+'" data-action="publish">'+(data.published?'Опубликовано':'Опубликовать')+'</button><button type="button" class="btn-save bhd__save-check" data-action="save" aria-label="Сохранить" title="Сохранить">'+glyph('e75e')+'</button></div><button type="button" class="close-button close-button--tool-button close-button--size-l" data-action="closeCard" aria-label="Закрыть карточку" title="Закрыть карточку"></button></div></div></header>';
 }
 const CTOR_RSB_TABS=[['shop','Магазин виджетов','eadd'],['bank','Банк вопросов','ebbc'],['layers','Слои','ebf9'],['palette','Палитра','ebbb'],['fonts','Шрифты','eac9'],['settings','Настройки задания','e61b']];
 function constructorRail(){
@@ -515,7 +542,9 @@ function constructorStructure(qs,docked=true){
  const title=full?'Содержание':'Вопросы';
  const optional=v&&!v.sections.some(s=>s.kind==='welcome')||v&&!v.sections.some(s=>['result','passed','failed'].includes(s.kind));
  const available=optional?'<div class="ctor-tree-optional"><span>Также доступно</span>'+(!v.sections.some(s=>s.kind==='welcome')?'<button data-action="constructorSpecialPage" data-id="welcome">'+ico('flag')+'Приветствие</button>':'')+(!v.sections.some(s=>['result','passed','failed'].includes(s.kind))?'<button data-action="constructorSpecialPage" data-id="result">'+ico('check')+'Итоговая</button>':'')+'</div>':'';
- const lines=(qs.length?qs.map(q=>'<span class="lsb__line '+(q.id===Number(widgetId)?'is-active':'')+'"></span>').join(''):'');
+ const activeLine = qs.length ? qs.findIndex(q=>q.id===Number(widgetId)) : 1;
+ const lines = Array.from({length:Math.max(5,qs.length)},(_,index)=>
+   '<span class="lsb__line'+(index===activeLine?' is-active':'')+'" aria-hidden="true"></span>').join('');
  return '<aside class="lsb constructor-structure '+(docked?'':'lsb--hover')+'" aria-label="Содержание задания"><button type="button" class="lsb__lines" data-action="constructorLeftExpand" aria-label="Развернуть содержание" title="Развернуть содержание">'+lines+'</button><div class="lsb__panel"><header class="lsb__head"><div class="lsb__title"><h3 class="lsb__name">'+title+'</h3><button class="btn btn--filled btn--style-pale btn--size-m btn--icon" data-action="constructorStructureMenu" aria-label="Добавить в содержание" title="Добавить"><span class="btn__icon">&#xEADD;</span></button></div><div class="lsb__toggle"><button type="button" class="btn btn--filled btn--style-pale btn--size-m btn--icon" data-action="constructorContents" aria-label="'+(docked?'Свернуть содержание':'Закрепить содержание')+'" title="'+(docked?'Свернуть':'Закрепить')+'"><span class="btn__icon">&#x'+(docked?'ebfa':'ebfb')+';</span></button></div></header><div class="lsb__list"><div class="ml">'+tree+'</div>'+available+'</div></div></aside>';
 }
 function constructorNavigatePage(vId,sId,qId=null){
@@ -809,8 +838,23 @@ function renderPop(){
   document.querySelector('.popover')?.remove();
   document.querySelector('.reg-all[data-action="regQuickFilterMenu"]')?.setAttribute('aria-expanded','false');
   document.querySelectorAll('[data-action="progressiveAddMenu"]').forEach(el=>el.setAttribute('aria-expanded','false'));
+  document.querySelector('.ctor-device-more')?.setAttribute('aria-expanded','false');
   if(!pop)return;
   const el=document.createElement('div');
+  if(pop.kind==='constructorResolution'){
+    if(!pop.anchor.isConnected){pop=null;return}
+    pop.anchor.setAttribute('aria-expanded','true');
+    el.className='popover ctor-resolution-menu';
+    el.setAttribute('role','dialog');
+    el.setAttribute('aria-label','Разрешения экрана');
+    el.innerHTML=constructorResolutionRows();
+    document.body.append(el);
+    const anchor=pop.anchor.closest('.ctor-resolution-switch').getBoundingClientRect();
+    const w=el.offsetWidth,h=el.offsetHeight;
+    el.style.left=Math.max(6,Math.min(anchor.left,innerWidth-w-6))+'px';
+    el.style.top=Math.max(2,Math.min(anchor.top-8,innerHeight-h-4))+'px';
+    return;
+  }
   if(pop.kind==='regQuickFilter'){
     if(!pop.anchor.isConnected){pop=null;return}
     pop.anchor.setAttribute('aria-expanded','true');
@@ -837,7 +881,7 @@ function renderPop(){
   el.className='popover';el.innerHTML=pop.items.map(item=>item.title?`<div class="pop-title">${esc(item.title)}</div>`:`<button class="${item.danger?'danger':''}" data-action="${item.action}" data-id="${esc(item.id??'')}">${item.icon?ico(item.icon):''}${esc(item.label)}${item.mark?'<span class="mark">✓</span>':''}</button>`).join('');
   document.body.append(el);let w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(6,Math.min(pop.rect.left,innerWidth-w-7))+'px';el.style.top=(pop.rect.bottom+h+8<=innerHeight?pop.rect.bottom+4:Math.max(6,pop.rect.top-h-4))+'px';
 }
-function showPop(el,items,kind='standard'){if(pop&&pop.anchor===el&&pop.kind===kind){pop=null;renderPop();return}const keyboard=el.matches(':focus-visible');pop={anchor:el,rect:el.getBoundingClientRect(),items,kind};renderPop();if(kind==='regQuickFilter'&&keyboard)document.querySelector('.reg-quick-filter .reg-quick-option.is-selected')?.focus({preventScroll:true});if(kind==='progressiveAdd'&&keyboard)document.querySelector('.progressive-add-menu [role="menuitem"]')?.focus({preventScroll:true})}
+function showPop(el,items,kind='standard'){if(pop&&pop.anchor===el&&pop.kind===kind){pop=null;renderPop();return}const keyboard=el.matches(':focus-visible');pop={anchor:el,rect:el.getBoundingClientRect(),items,kind};renderPop();if(kind==='constructorResolution'&&keyboard)document.querySelector('.ctor-resolution-pick[aria-pressed="true"]')?.focus({preventScroll:true});if(kind==='regQuickFilter'&&keyboard)document.querySelector('.reg-quick-filter .reg-quick-option.is-selected')?.focus({preventScroll:true});if(kind==='progressiveAdd'&&keyboard)document.querySelector('.progressive-add-menu [role="menuitem"]')?.focus({preventScroll:true})}
 function registryFilterItems(){const tab=registry.state.tab,options=tab==='catalog'?[['all','Все'],['topic2','Тесты и опросы'],['topic4','Контрольные работы'],['topic9','Практические задания'],['topic0','Английский язык']]:tab==='statistics'?[['all','Все'],['overdue','Просроченные'],['review','На проверке']]:[['all','Все'],['overdue','Просроченные'],['review','На проверке'],['issued','Выполнение'],['completed','Завершенные']];return [...options.map(([id,label])=>({label,action:'regFilter',id,mark:registry.state.filter===id})),...(registry.state.role==='student'?[{label:'Переключить мастер: курсы / статусы',action:'regStudentLayout'}]:[])]}
 function renderSide(){document.querySelector('.side-panel')?.remove();if(!panel)return;let content='';if(panel==='Переписка')content=`<p>Обсуждение задания</p>${data.comments.map(c=>`<div class="note">${esc(c)}</div>`).join('')}<form id="comment-form"><textarea name="comment" placeholder="Написать сообщение" rows="3" required></textarea><button class="primary-btn" style="margin-top:10px">Отправить</button></form>`;else if(panel==='Лента')content=data.log.length?data.log.map(l=>`<div class="panel-stat"><span>${esc(l.message)}</span><small>${esc(l.time)}</small></div>`).join(''):'<p>История действий появится после изменений.</p>';else if(panel==='Помощь')content='<p>Кликните «Вопросы», «Сравнение» или вариант в мастере. В конструкторе откройте содержание через полоски слева; выберите вопрос в дереве. Все изменения сохраняются только в текущем браузере.</p>';else if(panel==='Материалы')content='<p>Связанные материалы задания</p><img src="assets/grammar.jpg" style="width:100%;border-radius:8px" alt="English Grammar">';else content='<p>Демонстрационная панель. Функциональность уточняется при проектировании.</p>';let el=document.createElement('aside');el.className='side-panel';el.innerHTML=`<header><h2>${esc(panel)}</h2>${ib('x','closePanel','Закрыть')}</header>${content}`;document.body.append(el)}
 
@@ -907,7 +951,7 @@ document.addEventListener('click',e=>{
     case 'constructorDockRight':ctorRightDock();return;
     case 'constructorLeftExpand':constructorContentsOpen=true;constructorForceStructure=true;render();return;
     case 'constructorSelectLayer':{if(el.dataset.kind==='question'){widgetId=Number(id);selectedQ=widgetId;render();requestAnimationFrame(()=>document.querySelector('#widget-'+widgetId)?.scrollIntoView({block:'nearest'}))}else{const x=[...document.querySelectorAll('.ctor-extra [data-ctor-extra],.ctor-extra [data-action="constructorExtraDelete"]')].find(x=>x.dataset.ctorExtra===id||x.dataset.id===id);x?.closest('.ctor-extra')?.scrollIntoView({block:'nearest'})}return;}
-    case 'constructorDeviceMenu':showPop(el,[{label:'Десктоп',action:'device',id:'desktop',mark:device==='desktop'},{label:'Ноутбук · 1024 px',action:'device',id:'laptop',mark:device==='laptop'},{label:'Планшет · 768 px',action:'device',id:'tablet',mark:device==='tablet'},{label:'Мобильное · 375 px',action:'device',id:'phone',mark:device==='phone'}]);return;
+    case 'constructorDeviceMenu':showPop(el,[],'constructorResolution');return;
     case 'constructorSaveTemplate':saveSurveyDraft();toast('Шаблон сохранён');return;
     case 'constructorShopQuestion':constructorAddQuestion(id);return;
     case 'constructorBankQuestion':constructorAddBank(id);return;
@@ -989,7 +1033,13 @@ document.addEventListener('click',e=>{
     case 'addSection':showModal('section');return;
     case 'sectionMenu':showPop(el,[{label:'Переименовать',icon:'edit',action:'renameSection'},{label:'Добавить виджет',icon:'plus',action:'widgets'}]);return;
     case 'renameSection':showModal('section',{rename:true});return;
-    case 'device':device=id;render();return;
+    case 'device':{
+      const keyboard=el.matches(':focus-visible');
+      device=id;
+      render();
+      if(keyboard && isConstructorView())taskHost.querySelector('.ctor-resolution-options [aria-checked="true"]')?.focus({preventScroll:true});
+      return;
+    }
     case 'editorMenu':showPop(el,[{label:'Содержание',icon:'doc',action:'toggleMaster'},{label:'Предпросмотр',icon:'eye',action:'preview'},{label:'Настройки конструктора',icon:'gear',action:'settings'},{label:'Сбросить демоданные',icon:'undo',action:'reset'}]);return;
     case 'reset':showModal('reset');return;
     case 'resetEditor':if(editorBaseline&&JSON.stringify(data)!==JSON.stringify(editorBaseline))showModal('resetEditor');return;
@@ -1015,7 +1065,18 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(isConstructorView()&&preview&&t.matches('.canvas-answer')){const q=t.closest('.question-widget');if(q){answerSelection[Number(q.dataset.id)]=t.value;constructorUpdateProgress()}return}if(isProgressiveView()&&(t.hasAttribute('data-inline-title')||t.hasAttribute('data-inline-option'))){const q=getQ(t.dataset.inlineTitle||t.dataset.inlineOption);if(q){if(t.hasAttribute('data-inline-title')){q.title=t.value;document.querySelector('[data-action="progressiveQuestion"][data-id="'+q.id+'"] .ml__caption')?.replaceChildren(q.title||'Вопрос')}else{q.answers[Number(t.dataset.index)]=t.value;const mirror=t.parentElement.querySelector('[aria-hidden=true]');if(mirror)mirror.textContent=t.value||'Ответ'}syncCanvasConfig(q);persist()}return}if(e.target.id==='reg-search'){registry.state.search=e.target.value;registry.state.syntheticSearch=false;const current=screenFill[registry.screen()];if(current==='emptySearch'||current==='emptyFilter'){screenFill[registry.screen()]='typical';demoFill='typical'}backgroundRender();notifyFrame();return}if(e.target.id==='discussion-message'){const b=document.querySelector('.discussion-send');if(b)b.disabled=!e.target.value.trim()&&!attachmentName;}if(e.target.id==='search'){searchText=e.target.value;const detail=document.querySelector('.root-layout .detail');if(detail)detail.innerHTML=view==='comparison'?comparisonView():questionsView()}});
 document.addEventListener('change',e=>{const t=e.target;if(isConstructorView()){if(t.matches('[data-ctor-setting]')){constructorUpdateSetting(t.dataset.ctorSetting,t.type==='checkbox'?t.checked:t.value);return}if(t.matches('[data-ctor-font]')){constructorUpdateFont(t.dataset.ctorFont,t.value);return}if(t.matches('[data-ctor-color]')){constructorUpdateColor(t.dataset.ctorColor,t.value);return}if(t.matches('[data-ctor-extra]')){constructorUpdateExtra(t);return}}if(isConstructorView()&&e.target.matches('[data-constructor-title]')){const title=e.target.value.trim()||'Новое задание';change(()=>data.title=title,'Изменено название');document.querySelectorAll('[data-constructor-title]').forEach(x=>x.value=x.classList.contains('constructor-cover-title')&&title==='Новое задание'?'':title);return}if(e.target.matches('[data-stat-check]')){const key=e.target.dataset.statCheck;e.target.checked?registry.state.selectedStat.add(key):registry.state.selectedStat.delete(key);return}if(e.target.matches('[data-issued-check]')){const key=e.target.dataset.issuedCheck;e.target.checked?registry.state.selectedIssued.add(key):registry.state.selectedIssued.delete(key);return}if(e.target.hasAttribute('data-inline-title')||e.target.hasAttribute('data-inline-option')){if(isProgressiveView())return;const t=e.target,q=getQ(t.dataset.inlineTitle||t.dataset.inlineOption);if(q){change(()=>{if(t.hasAttribute('data-inline-title'))q.title=t.value;else q.answers[Number(t.dataset.index)]=t.value;syncCanvasConfig(q)},'Изменён вопрос');if(t.hasAttribute('data-inline-title'))document.querySelector('[data-action=showWidget][data-id="'+q.id+'"] .ml__caption')?.replaceChildren(q.title);else {const mirror=t.parentElement.querySelector('[aria-hidden=true]');if(mirror)mirror.textContent=t.value||'Вариант ответа';}}return}if(e.target.id==='discussion-file'){attachmentName=e.target.files?.[0]?.name||'';const label=document.querySelector('.attachment-name');if(label)label.textContent=attachmentName;const b=document.querySelector('.discussion-send');if(b)b.disabled=!attachmentName&&!document.querySelector('#discussion-message')?.value.trim();return}if(e.target.matches('[data-check-id]')){const id=Number(e.target.dataset.checkId);e.target.checked?checked.add(id):checked.delete(id);render()}});
-document.addEventListener('keydown',e=>{if(pop?.kind==='progressiveAdd'&&e.target.closest('.progressive-add-menu')&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...document.querySelectorAll('.progressive-add-menu [role="menuitem"]')];const at=items.indexOf(e.target);const next=e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;e.preventDefault();items.forEach((x,i)=>x.tabIndex=i===next?0:-1);items[next]?.focus();return}if(e.key==='Escape'){if(e.target.closest('.ia-edit'))return;if(widgetEditorSession){closeWidgetEditor();return}if(document.querySelector('.app-switcher')){document.querySelector('.app-switcher').remove();return}if(modal){modal=null;renderModal()}else if(pop){const anchor=['regQuickFilter','progressiveAdd'].includes(pop.kind)?pop.anchor:null;pop=null;renderPop();if(anchor?.isConnected)anchor.focus({preventScroll:true})}else if(panel){panel=null;renderSide()}else if(isConstructorView()&&constructorPanel){ctorRightClose()}else if(masterOpen){masterOpen=false;masterDocked=false;render()}else if(preview){preview=false;render()}else if(cardOpen){closeTaskCard()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action],section.question-widget[data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(isConstructorView()){saveSurveyDraft();toast('Черновик сохранён');return}if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены')}});
+document.addEventListener('keydown',e=>{
+ const resolution=e.target.closest('.ctor-resolution-options [role="radio"]');
+ if(resolution&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+   const options=[...resolution.parentElement.querySelectorAll('[role="radio"]')];
+   const offset=e.key==='ArrowLeft'?-1:1;
+   const index=e.key==='Home'?0:e.key==='End'?options.length-1:(options.indexOf(resolution)+offset+options.length)%options.length;
+   e.preventDefault();
+   options[index].focus({preventScroll:true});
+   options[index].click();
+   return;
+ }
+ if(pop?.kind==='progressiveAdd'&&e.target.closest('.progressive-add-menu')&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...document.querySelectorAll('.progressive-add-menu [role="menuitem"]')];const at=items.indexOf(e.target);const next=e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;e.preventDefault();items.forEach((x,i)=>x.tabIndex=i===next?0:-1);items[next]?.focus();return}if(e.key==='Escape'){if(e.target.closest('.ia-edit'))return;if(widgetEditorSession){closeWidgetEditor();return}if(document.querySelector('.app-switcher')){document.querySelector('.app-switcher').remove();return}if(modal){modal=null;renderModal()}else if(pop){const anchor=['regQuickFilter','progressiveAdd','constructorResolution'].includes(pop.kind)?pop.anchor:null;pop=null;renderPop();if(anchor?.isConnected)anchor.focus({preventScroll:true})}else if(panel){panel=null;renderSide()}else if(isConstructorView()&&constructorPanel){ctorRightClose()}else if(masterOpen){masterOpen=false;masterDocked=false;render()}else if(preview){preview=false;render()}else if(cardOpen){closeTaskCard()}return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-action],tr[data-action],div[role="button"][data-action],section.question-widget[data-action]')){e.preventDefault();e.target.click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(isConstructorView()){saveSurveyDraft();toast('Черновик сохранён');return}if(tab==='settings'){saveTaskSettings(document.getElementById('task-settings-form'));return}if(isProgressiveView()){saveAuthorDraft();toast('Черновик сохранён');return}persist();if(view==='editor'){editorBaseline=clone(data);render()}toast('Изменения сохранены')}});
 document.addEventListener('submit',e=>{
  if(e.target.id==='discussion-form'){e.preventDefault();const f=new FormData(e.target);const msg=String(f.get('message')||'').trim()+(attachmentName?' · '+attachmentName:'');if(!msg.trim())return;if(tab==='chat'){change(()=>data.comments.push(msg),'Добавлено сообщение')}else{change(()=>log(msg));}attachmentName='';render();return}
 
