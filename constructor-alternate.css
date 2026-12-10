@@ -80,6 +80,7 @@
 .task-panel.is-alternate .constructor-page .question-widget :is(.ia-pill,.ia-edit,.ia-answer,.canvas-answer,.answer){font-family:var(--ctor-text-font);color:var(--ctor-text)}
 .task-panel.is-alternate .constructor-page .question-widget :is(.ia-choices .ia-edit,.ia-answer,.canvas-answer,.answer){font-size:var(--ctor-answer-size);font-weight:var(--ctor-answer-weight);line-height:1.3}
 .task-panel.is-alternate .constructor-page .question-widget :is(.ia-answer,.canvas-answer,.ia-pill){background:var(--ctor-surface)}
+.task-panel.is-alternate .constructor-page .question-widget .ia-new{min-width:0;padding-inline:14px}
 .task-panel.is-alternate .constructor-page .question-widget .ia-new :is(.ia-pill,.ia-edit){color:var(--ctor-label)}
 .task-panel.is-alternate .constructor-page .widget-meta{color:var(--ctor-label)}
 .task-panel.is-alternate .constructor-page .question-widget.wg{--wg-accent:var(--ctor-secondary);--wg-accent-hover:color-mix(in srgb,var(--ctor-secondary),black 15%)}
