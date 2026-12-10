@@ -1014,7 +1014,7 @@ document.addEventListener('click',e=>{
     case 'constructorExtraAdd':constructorAddExtra(id);return;
     case 'constructorExtraDelete':{const s=constructorCurrentSection(),w=constructorExtraById(id);if(w&&s){change(()=>s.extras=s.extras.filter(x=>x!==w),'Виджет удалён');render()}return}
     case 'ctorExtraLink':{const w=constructorExtraById(id),url=safeMediaUrl(w?.url);if(url)window.open(url,'_blank','noopener,noreferrer');return}
-    case 'constructorStructureMenu':showPop(el,[{label:'Вопрос',icon:'plus',action:'constructorPanel',id:'shop'},{label:'Страница (тема)',icon:'doc',action:'constructorPageDialog'},{label:'Вариант',icon:'layers',action:'constructorNewVariant'}]);return;
+    case 'constructorStructureMenu':showPop(el,[{label:'Страница (тема)',icon:'doc',action:'constructorPageDialog'},{label:'Вариант',icon:'layers',action:'constructorNewVariant'}]);return;
     case 'constructorPageMenu':showPop(el,[{label:'Переименовать',icon:'edit',action:'constructorRenamePage'},{label:'Добавить страницу',icon:'doc',action:'constructorPageDialog'},{label:constructorSharedPage(sectionId)?'Добавить виджет':'Добавить вопрос',icon:'plus',action:'constructorPanel',id:'shop'}]);return;
     case 'constructorPageDialog':showModal('constructorPage');return;
     case 'constructorRenamePage':showModal('constructorPage',{rename:true});return;
