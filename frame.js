@@ -1,6 +1,9 @@
 'use strict';
 const frame=document.getElementById('stage'),holder=document.getElementById('stage-holder');
 const scenarioToggle = document.getElementById('toggle-scenarios');
+const stage = document.querySelector('.approval-stage');
+const compactLayout = matchMedia('(max-width:1200px)');
+let scenariosOpen;
 const devices={auto:{label:'Резиновый интерфейс'},monitor:{w:1600,h:900,label:'1600×900 · монитор'},laptop:{w:1024,h:768,label:'1024×768 · ноутбук (4:3)'}};
 const registryView = new URLSearchParams(location.search).get('view') === 'registry';
 let device = 'auto';
@@ -31,19 +34,47 @@ function update(){
  document.querySelector('#action-heading').hidden=!actions.length;document.querySelector('#action-options').hidden=!actions.length;document.querySelector('#action-options').innerHTML=actions.map(([v,l])=>`<button class="action-button" data-quick="${v}">${l}</button>`).join('');
 }
 function signal(type,value){frame.contentWindow?.postMessage({type:'lms-control',action:type,value},location.origin)}
-function fit(){const layout=document.querySelector('.approval-layout'),cs=getComputedStyle(document.body),side=parseFloat(cs.getPropertyValue('--approval-side'))||300,gap=parseFloat(cs.getPropertyValue('--approval-gap'))||10,overlay=innerWidth<=1200,hidden=document.body.classList.contains('scenarios-hidden');document.body.classList.toggle('scenarios-overlay',overlay);const available=Math.max(1,innerWidth-(overlay||hidden?0:side+gap));let w=available,h=innerHeight,scale=1;if(device!=='auto'){const d=devices[device];w=d.w;h=d.h;scale=Math.min(1,available/w,innerHeight/h)}frame.style.width=w+'px';frame.style.height=h+'px';frame.style.transform=scale===1?'none':`scale(${scale})`;holder.style.width=(w*scale)+'px';holder.style.height=(h*scale)+'px';layout.style.gridTemplateColumns=overlay||hidden?'minmax(0,1fr)':`minmax(0,1fr) ${side}px`;layout.style.height='100%';document.querySelector('#resolution').textContent=device==='auto'?`${Math.round(w)}×${h} · резиновый`:devices[device].label;document.querySelectorAll('.df-device').forEach(b=>{const on=b.dataset.device===device;b.classList.toggle('is-on',on);b.setAttribute('aria-pressed',String(on))});updateScenarioToggle(overlay ? document.body.classList.contains('scenarios-open') : !hidden);}
+function fit() {
+ const open = scenariosOpen ?? !compactLayout.matches;
+ document.body.classList.toggle('scenarios-hidden', !open);
+
+ const available = Math.max(1, stage.clientWidth);
+ let w = available, h = stage.clientHeight, scale = 1;
+ if (device !== 'auto') {
+  const d = devices[device];
+  w = d.w;
+  h = d.h;
+  scale = Math.min(1, available / w, stage.clientHeight / h);
+ }
+ frame.style.width = w + 'px';
+ frame.style.height = h + 'px';
+ frame.style.transform = scale === 1 ? 'none' : `scale(${scale})`;
+ holder.style.width = (w * scale) + 'px';
+ holder.style.height = (h * scale) + 'px';
+
+ document.querySelector('#resolution').textContent = device === 'auto' ? `${w}×${h} · резиновый` : devices[device].label;
+ document.querySelectorAll('.df-device').forEach(button => {
+  const selected = button.dataset.device === device;
+  button.classList.toggle('is-on', selected);
+  button.setAttribute('aria-pressed', String(selected));
+ });
+ updateScenarioToggle(open);
+}
 function updateScenarioToggle(open) {
  const label = open ? 'Скрыть вспомогательную область' : 'Открыть вспомогательную область';
  scenarioToggle.setAttribute('aria-expanded', String(open));
  scenarioToggle.setAttribute('aria-label', label);
  scenarioToggle.title = label;
 }
-scenarioToggle.addEventListener('click',()=>{if(innerWidth<=1200)document.body.classList.toggle('scenarios-open');else document.body.classList.toggle('scenarios-hidden');fit()});
+scenarioToggle.addEventListener('click', () => {
+ scenariosOpen = scenarioToggle.getAttribute('aria-expanded') !== 'true';
+ fit();
+});
 window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!=='lms-demo-state')return;state=e.data.state;route=e.data.route;update();if(route&&location.hash!==route)history.replaceState(null,'',route);});
 document.querySelector('.approval-panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.device){device=b.dataset.device;fit();signal('resolution',device);}else if(b.dataset.fill)signal('fill',b.dataset.fill);else if(b.dataset.role)signal('role',b.dataset.role);else if(b.dataset.master)signal('master',b.dataset.master);else if(b.dataset.drawer)signal('drawer',b.dataset.drawer);else if(b.dataset.quick)signal('quick',b.dataset.quick);});
 frame.addEventListener('load',()=>{signal('resolution',device)});
 window.addEventListener('hashchange',()=>signal('route',location.hash));
-const sceneUrl = new URL('demo.html?v=contents-plus-1&verify=0000747c', location.href);
+const sceneUrl = new URL('demo.html?v=gap-12-title-16', location.href);
 if (registryView) sceneUrl.searchParams.set('view', 'registry');
 sceneUrl.hash = route;
 frame.src = sceneUrl.href;

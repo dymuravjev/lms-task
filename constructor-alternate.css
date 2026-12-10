@@ -246,7 +246,7 @@
 .task-panel.is-alternate .constructor-header.bhd{height:44px;min-height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 10px 0 20px;background:transparent;overflow:visible}
 .task-panel.is-alternate .constructor-header .bhd__title.constructor-name{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto;padding-right:0;font-size:var(--font-font-size-font-size_m);letter-spacing:normal}
 .constructor-header .ctor-title-icon{flex:0 0 32px;width:32px;height:24px;display:flex;align-items:center;justify-content:flex-start}
-.constructor-header .bhd__title-icon{font:normal 24px/1 "UI Kit Full Icons",cbuc-icons24;color:var(--icon-label_icon-color)}
+.constructor-header .bhd__title-icon{font:normal 16px/1 "UI Kit Full Icons",cbuc-icons24;color:var(--icon-label_icon-color)}
 .task-panel.is-alternate .constructor-header .constructor-name input{width:auto;min-width:0;max-width:100%;field-sizing:content;font-size:var(--font-font-size-font-size_m);line-height:17px;padding:0;border:0;white-space:nowrap;text-overflow:ellipsis}
 .task-panel.is-alternate .constructor-header .bhd__center.constructor-device{position:static;translate:none;display:flex;align-items:center;justify-content:flex-end;flex:0 1 325px;width:325px;min-width:max-content;gap:0;margin:0}
 .constructor-header .ctor-resolution-switch.tumbler{

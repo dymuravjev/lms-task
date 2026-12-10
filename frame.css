@@ -18,8 +18,8 @@
 .action-button:hover{background:var(--background-secondary_hover_background-color)!important}
 @media(max-width:600px){:root{--approval-side:180px;--approval-gap:5px;--approval-head:56px}.approval-panel.df-panel{padding:4px}.df-head__title{font-size:var(--font-font-size-font-size_3xl)!important}.df-head__sub{font-size:var(--font-font-size-font-size_2xs)!important}.df-group{font-size:var(--font-font-size-font-size_xs)}.df-radio__text{font-size:var(--font-font-size-font-size_xs)}}
 .approval-panel [hidden]{display:none!important}
-/* Registry reference: 1024×768 + 10px gap + 300px system panel. */
-.registry-frame{--approval-side:300px;--approval-gap:10px;--approval-head:0px;background:#e9e9e9}
+/* Keep a 12px gutter between the preview and the system panel. */
+.registry-frame{--approval-side:300px;--approval-gap:12px;--approval-head:0px;background:#e9e9e9}
 .registry-frame .approval-head{display:none}
 .registry-frame .approval-layout{padding:0;height:100%;grid-template-columns:minmax(0,1fr) var(--approval-side)}
 .registry-frame #stage-holder{border-radius:0;box-shadow:none}
@@ -38,7 +38,7 @@
 .registry-frame .df-links{display:flex;flex-direction:column;gap:4px}
 .registry-frame .df-link{display:flex;border-radius:8px;background:#fff;padding:7px 6px;color:#8991a9;font-size:var(--font-font-size-font-size_m);line-height:16px;text-decoration:none}
 .registry-frame .df-link b{font-weight:var(--font-font-weight-regular);color:#000;margin-left:10px}
-@media(max-width:650px){.registry-frame{--approval-side:180px;--approval-gap:4px}.registry-frame .df-radio__text,.registry-frame .df-link{font-size:var(--font-font-size-font-size_xs)}}
+@media(max-width:650px){.registry-frame{--approval-side:180px}.registry-frame .df-radio__text,.registry-frame .df-link{font-size:var(--font-font-size-font-size_xs)}}
 .registry-frame:not(:has(#context-options .df-radio[data-role])) .state-heading{position:static;background:transparent;padding:8px 6px 4px}.registry-frame:not(:has(#context-options .df-radio[data-role])) .state-heading>span{display:inline}.registry-frame:not(:has(#context-options .df-radio[data-role])) #fill-options .df-radio:first-child{max-width:none}
 .registry-frame .state-heading{padding:0;top:14px}
 .registry-frame .approval-sticker{padding:6px;gap:4px}
@@ -54,8 +54,8 @@
 .scenario-toggle:hover{background:#edf3fa}
 .registry-frame .df-devices{padding-right:38px}
 .scenarios-hidden .approval-panel{display:none!important}
-.scenarios-hidden .approval-layout{gap:0}
-@media(max-width:1200px){.scenarios-overlay .approval-layout{gap:0}.scenarios-overlay .approval-panel{position:fixed;top:0;right:0;bottom:0;width:min(300px,90vw);height:100%;z-index:50;box-shadow:-8px 0 22px #0002;display:none}.scenarios-overlay.scenarios-open .approval-panel{display:flex!important}.scenarios-overlay .scenario-toggle{top:8px;right:8px}}
+.registry-frame.scenarios-hidden .approval-layout{grid-template-columns:minmax(0,1fr);gap:0}
+.registry-frame:not(.scenarios-hidden) .approval-stage{justify-content:flex-end}
 /* A hidden system panel must not cover the card close button in the full-screen working area. */
 .scenario-toggle__label{display:none}
 .registry-frame .scenario-toggle[aria-expanded="false"]{
